@@ -1,6 +1,6 @@
 ---
 name: cappy-bridge
-description: "Work with the file open in Figma through the Cappy Bridge (tools figma_status, figma_components, figma_build, figma_call, figma_execute, figma_export). Use it to draw screens in Figma, to build a layout 1:1 into code, and to read, create or change anything in Figma — nodes, text, variables, styles, pages, image export."
+description: "Work with the file open in Figma through the Cappy Bridge (tools figma_status, figma_components, figma_build, figma_code, figma_call, figma_execute, figma_export). Use it to draw screens in Figma, to build a layout 1:1 into code, and to read, create or change anything in Figma — nodes, text, variables, styles, pages, image export."
 ---
 
 # Cappy Bridge
@@ -24,6 +24,7 @@ JavaScript (`figma_execute`).
 ## figma_call operations
 
 - **hello** — file, pages, list of operations.
+- **selection** — what is selected in Figma. "Build this one" → take the id from here, don't search by name.
 - Reading and editing properties, calling Plugin API methods, creating nodes — `figma_execute`.
 - **find** `{scope?: "page"|"file"|address, types?, name? (regex), where?, fields?, limit?, pages?}`.
   The file's page list only with `pages: true` (or take it from `hello`).
@@ -54,6 +55,8 @@ For loops, conditions and many edits at once: `code` is the body of an async fun
 | `$.rgb("#hex")`, `$.rgba("#hex8")` | color |
 | `$.variable("Set::name")`, `$.collection("name")` | variable, collection |
 | `$.font("Inter", "Bold")` | loaded font (load it before editing text) |
+| `$.spec(node, {depth, limit})` | the same as `figma_call spec` for a node — e.g. specs of every found card in one call |
+| `$.selection()` | selected nodes |
 | `$.store` | object kept between calls |
 
 What `return` gives is the answer (nodes become `{id, type, name}`); keep it small. On error everything
@@ -117,7 +120,10 @@ by id from the map, or rebuild. Draw from scratch only what the file does not ha
 
 ## Tools beyond operations
 
-- **figma_selection** — what is selected in Figma. "Build this one" → take the id from here, don't search by name.
+- **figma_code** `{target, dir?, limit?}` — reference HTML and CSS of a node by fixed rules: auto layout → flexbox,
+  absolute layers → `position: absolute`, variables → `var(--token, value)`, `data-figma-id` on every element;
+  also fonts, components and tokens used. With `dir`: icons and images into `dir/assets` and `dir/index.html`
+  for `figma_compare`. It is a reference, not project code: port it to the user's stack without changing values.
 - **figma_tokens** `{format?: "css"|"json", path?}` — all variables (by collection and mode), text styles,
   shadows, paint styles. CSS: variable "Collection::name" → `--collection-name` (Latin/Cyrillic lowercased,
   everything else → hyphens), text style → class `.text-<name>`, shadow → `--shadow-<name>`.
@@ -138,12 +144,12 @@ by id from the map, or rebuild. Draw from scratch only what the file does not ha
 ## Building a layout 1:1
 
 0. Once per project: `figma_tokens` into the project's CSS file.
-1. `figma_export` the block to see what you are building. `figma_assets` the block — all icons and images into the assets folder.
-2. `spec` the block — exact values. Do not guess spacing, sizes or colors from the picture.
-3. Variables (`vars`, `var`) and styles (`style`, `textStyle`) → project tokens; raw numbers only where
-   nothing is bound.
-4. `asset: "svg"` → export icons as SVG into the project.
-5. Build it and run `figma_compare`. Every differing region is named after a design node — take the `spec`
+1. `figma_call selection` (or the id the user gave) → `figma_export` the block to see what you are building.
+2. `figma_code` with `dir` — the reference HTML/CSS with tokens; icons and images are saved too.
+   Do not guess spacing, sizes or colors from the picture.
+3. Port it to the project's stack without changing values: project components instead of design instances,
+   `var(--token)` → the project's tokens, assets → the project's assets folder.
+4. Build it and run `figma_compare`. Every differing region is named after a design node — take the `spec`
    of that node and fix the specific value instead of redoing things blindly.
    Repeat until no differences remain (font antialiasing gives small noise — that's fine).
 

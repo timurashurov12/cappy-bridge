@@ -763,6 +763,8 @@ OPS.batch = async function (a, ctx) {
 //   $.paint({color|gradient|image, var?})  заливка, как {"$paint": ...}
 //   $.rgb("#hex")  $.rgba("#hex8")         цвет
 //   $.variable("Набор::имя")  $.collection("имя")  $.font("Inter", "Bold")
+//   $.spec(узел, {depth, limit})  всё для вёрстки узла, как операция spec
+//   $.selection()                 выделенные узлы
 //   $.store                       объект, который живёт между вызовами
 // Что вернул код — то и ответ (узлы превращаются в {id, type, name}).
 const MAX_RESULT = 200000;
@@ -804,6 +806,8 @@ function helpers(ctx) {
     variable: name => dec({ $var: name }, ctx),
     collection: name => dec({ $collection: name }, ctx),
     font: async (family, style) => { const f = { family, style: style || 'Regular' }; await ensureFont(f); return f; },
+    spec: (node, options) => OPS.spec(Object.assign({}, options, { target: 'id:' + node.id }), ctx),
+    selection: () => figma.currentPage.selection.slice(),
     store: STORE,
   };
 }

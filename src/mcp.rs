@@ -43,15 +43,15 @@ fn tool_list() -> Value {
       {"name": "figma_status", "description": "Жив ли мост, подключён ли плагин в Figma и какие файлы открыты. Вызывать первым.",
        "inputSchema": {"type": "object", "properties": {}}},
       {"name": "figma_call",
-       "description": "Готовая операция плагина в открытом файле Figma: hello (файл и страницы), find (поиск узлов), tree (дерево узла), spec (всё для вёрстки узла 1 к 1), checkpoint (точка отката), select (выделить и показать). Читать и менять свойства, вызывать методы — figma_execute. Формат args — в скилле cappy-bridge.",
+       "description": "Готовая операция плагина в открытом файле Figma: hello (файл и страницы), selection (что выделено — когда пользователь говорит «вот это»), find (поиск узлов), tree (дерево узла), spec (всё для вёрстки узла 1 к 1), checkpoint (точка отката), select (выделить и показать). Читать и менять свойства, вызывать методы — figma_execute. Формат args — в скилле cappy-bridge.",
        "inputSchema": {"type": "object", "properties": {
-          "op": {"type": "string", "enum": ["hello", "find", "tree", "spec", "checkpoint", "select"]},
+          "op": {"type": "string", "enum": ["hello", "selection", "find", "tree", "spec", "checkpoint", "select"]},
           "args": {"type": "object", "description": "Аргументы операции."},
           "session": session,
           "timeout": {"type": "number", "description": "Сколько ждать ответа, секунд (по умолчанию 180)."}},
         "required": ["op"]}},
       {"name": "figma_execute",
-       "description": "Выполнить JavaScript в плагине Figma: тело async-функции с доступом к figma (Plugin API) и помощникам $ — $.node(id), $.find(имя|/шаблон/, узел?), $.paint({color|gradient|image, var?}), $.rgb(\"#hex\"), $.variable(\"Набор::имя\"), $.collection(имя), $.font(семейство, начертание), $.store. Что вернёт return — то и ответ (узлы — {id, type, name}). При ошибке всё созданное через figma.create* удаляется; правки существующих узлов не откатываются — перед большими правками figma_call checkpoint. Для циклов, условий и многих правок разом. Код дольше 60 секунд останавливается с ошибкой.",
+       "description": "Выполнить JavaScript в плагине Figma: тело async-функции с доступом к figma (Plugin API) и помощникам $ — $.node(id), $.find(имя|/шаблон/, узел?), $.paint({color|gradient|image, var?}), $.rgb(\"#hex\"), $.variable(\"Набор::имя\"), $.collection(имя), $.font(семейство, начертание), $.spec(узел), $.selection(), $.store. Что вернёт return — то и ответ (узлы — {id, type, name}). При ошибке всё созданное через figma.create* удаляется; правки существующих узлов не откатываются — перед большими правками figma_call checkpoint. Для циклов, условий и многих правок разом. Код дольше 60 секунд останавливается с ошибкой.",
        "inputSchema": {"type": "object", "properties": {
           "code": {"type": "string", "description": "Тело async-функции, например: const nodes = $.find(/^Card/); for (const n of nodes) n.cornerRadius = 16; return nodes.length;"},
           "depth": {"type": "number", "description": "Глубина разворота результата (по умолчанию 6)."},
@@ -67,7 +67,7 @@ fn tool_list() -> Value {
           "session": session},
         "required": ["target"]}},
       {"name": "figma_build",
-       "description": "Нарисовать экран или блок в Figma одним вызовом: дерево узлов в короткой записи, похожей на CSS. Всё создаётся одним заданием (при ошибке ничего не остаётся), новый экран встаёт справа от остальных, в ответе — его картинка и карта узлов с id. Узел: type (frame|text|rect|ellipse|line|svg|instance; по умолчанию text при наличии text, иначе frame), name, width/height (число|\"fill\"|\"hug\"), layout (row|column), gap (число|\"auto\"), padding (n|[в,г]|[в,п,н,л]), align (start|center|end|between), crossAlign (start|center|end|baseline), wrap, fill/stroke (\"#rrggbb[aa]\" или переменная \"Набор::имя\"), strokeWidth, radius, opacity, clip, shadow {x,y,blur,spread,color,inset}, absolute, x, y; текст: text, font, weight (700 или \"Bold\"), size, lineHeight (n|\"150%\"|\"auto\"), letterSpacing, color, textAlign; svg; экземпляр компонента: component (имя или id), variant {Свойство: значение}, properties {Текст: \"…\", Флаг: true} — имена из figma_components, text — первый текст внутри экземпляра, texts {Имя слоя: \"…\"}; style — текстовый стиль по имени, fillStyle и effectStyle у рамок; props — любые свойства Plugin API как есть; children. gap, padding, radius, size, opacity тоже принимают переменную \"Набор::имя\".",
+       "description": "Нарисовать экран или блок в Figma одним вызовом: дерево узлов в короткой записи, похожей на CSS. Узел: name, width/height (число|\"fill\"|\"hug\"), layout (row|column), gap, padding, align, fill, radius, text, size, weight, color, children; компоненты файла — component, variant, text; цвета и числа — переменные \"Набор::имя\". Всё создаётся одним заданием (при ошибке ничего не остаётся), в ответе — картинка и карта узлов с id. Полный синтаксис — в скилле cappy-bridge (ресурс cappy://skill), раздел figma_build.",
        "inputSchema": {"type": "object", "properties": {
           "tree": {"type": "object", "description": "Корневой узел с children."},
           "parent": {"type": "string", "description": "Куда вставить: id:12:34 существующего узла. Без него — на текущую страницу справа от остального."},
@@ -75,7 +75,7 @@ fn tool_list() -> Value {
           "session": session},
         "required": ["tree"]}},
       {"name": "figma_code",
-       "description": "Эталонный код узла 1 к 1: HTML и CSS по правилам (auto-layout → flexbox, переменные → var(--токен, значение), у каждого элемента data-figma-id), шрифты, компоненты и токены узла. С dir — иконки и картинки в dir/assets и dir/index.html для figma_compare. Это основа: перенеси её в стек пользователя, не меняя значений.",
+       "description": "Главный путь вёрстки по макету. Эталонный код узла 1 к 1: HTML и CSS по правилам (auto-layout → flexbox, переменные → var(--токен, значение), у каждого элемента data-figma-id), шрифты, компоненты и токены узла. С dir — иконки и картинки в dir/assets и dir/index.html для figma_compare. Это основа: перенеси её в стек пользователя, не меняя значений.",
        "inputSchema": {"type": "object", "properties": {
           "target": {"type": "string", "description": "Узел макета: id:12:34."},
           "dir": {"type": "string", "description": "Папка для ассетов и index.html (абсолютный путь)."},
@@ -87,9 +87,6 @@ fn tool_list() -> Value {
        "inputSchema": {"type": "object", "properties": {
           "query": {"type": "string", "description": "Часть имени — только подходящие."},
           "session": session}}},
-      {"name": "figma_selection",
-       "description": "Что сейчас выделено в Figma: id, тип, имя, размеры. Когда пользователь говорит «вот это», «выделенное».",
-       "inputSchema": {"type": "object", "properties": {"session": session}}},
       {"name": "figma_tokens",
        "description": "Все токены файла: переменные по наборам и режимам, текстовые стили, тени, стили заливок. format \"css\" — готовые CSS-переменные и классы .text-*; переменная «Набор::имя» из spec → --набор-имя. format \"json\" — как есть. path — сохранить в файл.",
        "inputSchema": {"type": "object", "properties": {
@@ -131,7 +128,7 @@ Start with figma_status; if pluginAlive is false, ask the user to run the Cappy 
 If several files are open, pass session (part of the file name). Before large edits, figma_call checkpoint.
 Draw screens with figma_build: one call, a CSS-like tree (layout row|column, gap, padding, width/height number|fill|hug, fill, radius, text, size, weight, children).
 First call figma_components and figma_tokens (format json) and build from the file's components (component, variant, text), text styles (style) and variables (\"Collection::name\" for colors and numbers) instead of raw values.
-To build a design 1:1 in code: figma_selection or an id → figma_export to look → figma_call spec for exact values (vars/style are token names) → figma_assets for icons and images → figma_tokens to CSS once per project → build → figma_compare and fix each listed region until only noise is left.
+To build a design 1:1 in code: figma_call selection or an id → figma_export to look → figma_tokens to CSS once per project → figma_code with dir (reference HTML/CSS with tokens, assets saved) → port it to the project stack without changing values → figma_compare and fix each listed region (figma_call spec of that node for exact values) until only noise is left.
 Addresses: id:12:34, page, page:Name. Loops, conditions or many edits: one figma_execute with JavaScript (figma + $ helpers). Full guide: resource cappy://skill.";
 
 const SKILL: &str = include_str!("../skills/cappy-bridge/SKILL.md");
@@ -231,8 +228,8 @@ fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
     match name {
         "figma_call" => {
             let operation = arguments.get("op").and_then(Value::as_str).ok_or("нужен op")?;
-            if !["hello", "find", "tree", "spec", "checkpoint", "select"].contains(&operation) {
-                return Err(format!("figma_call не делает «{operation}»: читать и менять узлы — figma_execute, картинка — figma_export, выделение — figma_selection, токены — figma_tokens").into());
+            if !["hello", "selection", "find", "tree", "spec", "checkpoint", "select"].contains(&operation) {
+                return Err(format!("figma_call не делает «{operation}»: читать и менять узлы — figma_execute, картинка — figma_export, токены — figma_tokens").into());
             }
             let operation_arguments = arguments.get("args").cloned().filter(|value| !value.is_null()).unwrap_or(json!({}));
             text(call(operation, operation_arguments)?, operation == "spec")
@@ -242,8 +239,7 @@ fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
         "figma_components" => text(crate::design_system::list(arguments, &call)?, false),
         "figma_build" => crate::build::build(arguments, &call),
         "figma_code" => crate::code::code(arguments, &call),
-        "figma_selection" => text(call("selection", json!({}))?, false),
-        "figma_tokens" => tools::tokens(arguments, &|operation, operation_arguments| client::call(session.as_deref(), operation, operation_arguments, 120)),
+                "figma_tokens" => tools::tokens(arguments, &|operation, operation_arguments| client::call(session.as_deref(), operation, operation_arguments, 120)),
         "figma_assets" => text(tools::assets(arguments, &call)?, false),
         "figma_compare" => tools::compare(arguments, &call),
         _ => Err(format!("нет инструмента {name}")),
