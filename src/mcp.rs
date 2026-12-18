@@ -43,9 +43,9 @@ fn tool_list() -> Value {
       {"name": "figma_status", "description": "Жив ли мост, подключён ли плагин в Figma и какие файлы открыты. Вызывать первым.",
        "inputSchema": {"type": "object", "properties": {}}},
       {"name": "figma_call",
-       "description": "Выполнить одну операцию плагина в открытом файле Figma: hello, get, set, call, create, find, tree, spec, export, checkpoint, select. Для вёрстки по макету — spec. Формат args и $-обёртки — в скилле cappy-bridge.",
+       "description": "Готовая операция плагина в открытом файле Figma: hello (файл и страницы), find (поиск узлов), tree (дерево узла), spec (всё для вёрстки узла 1 к 1), checkpoint (точка отката), select (выделить и показать). Читать и менять свойства, вызывать методы — figma_execute. Формат args — в скилле cappy-bridge.",
        "inputSchema": {"type": "object", "properties": {
-          "op": {"type": "string", "enum": ["hello", "get", "set", "call", "create", "find", "tree", "spec", "selection", "tokens", "export", "checkpoint", "select"]},
+          "op": {"type": "string", "enum": ["hello", "find", "tree", "spec", "checkpoint", "select"]},
           "args": {"type": "object", "description": "Аргументы операции."},
           "session": session,
           "timeout": {"type": "number", "description": "Сколько ждать ответа, секунд (по умолчанию 180)."}},
@@ -231,6 +231,9 @@ fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
     match name {
         "figma_call" => {
             let operation = arguments.get("op").and_then(Value::as_str).ok_or("нужен op")?;
+            if !["hello", "find", "tree", "spec", "checkpoint", "select"].contains(&operation) {
+                return Err(format!("figma_call не делает «{operation}»: читать и менять узлы — figma_execute, картинка — figma_export, выделение — figma_selection, токены — figma_tokens").into());
+            }
             let operation_arguments = arguments.get("args").cloned().filter(|value| !value.is_null()).unwrap_or(json!({}));
             text(call(operation, operation_arguments)?, operation == "spec")
         }

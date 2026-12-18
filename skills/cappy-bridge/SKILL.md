@@ -19,33 +19,12 @@ JavaScript (`figma_execute`).
 
 ## Addresses (`target`, `parent`, `scope`)
 
-`id:12:34` · `id:12:34.children` · `page` (current) · `page:Name` · `root` · `figma.variables` ·
-`$name` (a reference kept with `as` and `keep: true`).
+`id:12:34` · `id:12:34.children` · `page` (current) · `page:Name` · `root`.
 
-## $-wrappers in values
-
-| Wrapper | Gives |
-|---|---|
-| `{"$rgb":"#D4AF37"}`, `{"$rgba":"#D4AF3780"}` | color |
-| `{"$paint":{"color":"#FFF","var":"app/bg"}}` | fill; with `var` — bound to a variable |
-| `{"$paint":{"gradient":{"angle":90,"stops":[{"pos":0,"color":"#000"}]}}}` | gradient |
-| `{"$node":"12:34"}`, `{"$page":"Name"}` | node, page |
-| `{"$var":"Collection::name"}`, `{"$collection":"name"}` | variable, variable collection |
-| `{"$mode":{"collection":"App","mode":"Dark"}}` | mode id |
-| `{"$font":["Inter","Regular"]}` | font, loaded automatically |
-| `{"$ref":"name"}` | result of the step with `as: "name"` |
-| `{"$bytes":"base64"}` | Uint8Array |
-
-## Operations
+## figma_call operations
 
 - **hello** — file, pages, list of operations.
-- **get** `{target, props?, depth?}` — properties of a node or a `figma.*` object.
-- **set** `{target, props}` — write properties. `fontName` and `characters` go first; fonts load automatically.
-- **call** `{target, method, args?, as?, keep?, quiet?}` — any method: `{"target":"figma","method":"createFrame"}`,
-  `{"target":"figma.variables","method":"getLocalVariableCollectionsAsync"}`.
-- **create** `{type, name?, resize?:[w,h], props?, parent?, after?, children?, as?}` — a node or a whole tree.
-  Types: FRAME, TEXT, RECTANGLE, ELLIPSE, LINE, POLYGON, STAR, VECTOR, COMPONENT, SECTION, PAGE, SVG (`svg`),
-  INSTANCE (`component`). `after` — properties that need a parent (e.g. `layoutSizingHorizontal`).
+- Reading and editing properties, calling Plugin API methods, creating nodes — `figma_execute`.
 - **find** `{scope?: "page"|"file"|address, types?, name? (regex), where?, fields?, limit?, pages?}`.
   The file's page list only with `pages: true` (or take it from `hello`).
 - **tree** `{target?, depth? (2), fields?, limit?, noText?}` — node tree.
@@ -57,7 +36,7 @@ JavaScript (`figma_execute`).
   `vars` and `var` are variable names, `style` / `textStyle` are style names: use them as tokens in code.
   `asset: "svg"` — an icon, not expanded: export it with `figma_export` and `format: "SVG"`;
   `asset: "image"` — an image fill. Default values are omitted.
-- **export** — use `figma_export`: PNG/JPG comes back as an image in the response. `path` also saves it to a file
+- **export** (`figma_export`): PNG/JPG comes back as an image in the response. `path` also saves it to a file
   (SVG and PDF too, e.g. icons). Without `scale` the long side is up to 1600 px.
 - **checkpoint** `{title, description?}` — a version in the file history.
 - **select** `{targets, show?}` — select and show nodes.
@@ -102,7 +81,7 @@ return (await $.node("1:2")).findAll(n => n.type === "TEXT").map(n => ({ id: n.i
 
 A screen or block in one call, as a tree in a short CSS-like notation. Everything is created in one
 job (nothing is left behind on error), a new screen is placed to the right of the others, and the
-response has a picture and a map of nodes with ids (use them to edit later with `set`).
+response has a picture and a map of nodes with ids (use them to edit later with `figma_execute`).
 
 ```json
 {"tree": {"name": "Sign in", "width": 390, "height": 844, "layout": "column", "padding": [64, 24], "gap": 24,
@@ -133,7 +112,7 @@ response has a picture and a map of nodes with ids (use them to edit later with 
 - `parent: "id:12:34"` — insert into an existing node.
 
 Order: `figma_components` (what already exists: components, variants, styles) and `figma_tokens` (json) →
-`figma_build` from existing components, styles and variables → look at the picture → fix with `set`
+`figma_build` from existing components, styles and variables → look at the picture → fix with `figma_execute`
 by id from the map, or rebuild. Draw from scratch only what the file does not have.
 
 ## Tools beyond operations
