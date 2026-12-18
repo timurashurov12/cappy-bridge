@@ -152,8 +152,8 @@ cappy checkpoint "перед сборкой"
 
 ## Документы проекта
 
-- [docs/Status.md](docs/Status.md) — что сделано.
-- [docs/Plan.md](docs/Plan.md) — что делаем дальше.
+- [Releases](https://github.com/timurashurov12/cappy-bridge/releases) — версии, что в них нового, готовые файлы.
+- [Issues](https://github.com/timurashurov12/cappy-bridge/issues) — планы и найденные проблемы.
 - [CLAUDE.md](CLAUDE.md) — правила для Claude при работе с этим кодом.
 
 ## Товарные знаки
