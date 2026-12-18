@@ -4,7 +4,7 @@ import { Compare, Directions, Features, Final, Footer, Install, WorksWith } from
 export default function App() {
   return (
     <main data-figma-id="1:1748">
-      <div className="sticky top-0 z-40 bg-dark/85 backdrop-blur-md">
+      <div className="sticky top-0 z-40 border-b border-border/70 bg-page/85 backdrop-blur-md">
         <Nav />
       </div>
       <Hero />

@@ -34,6 +34,7 @@ const russian = {
   documentation: "Документация",
   heroFirst: "Капибары не спешат.",
   heroSecond: "Но верстают быстро",
+  localNote: "Мост работает только на вашем компьютере (127.0.0.1) — без своих серверов и регистрации",
   heroBody:
     "Cappy Bridge — мост между вашим агентом и Figma. Claude Code или любой MCP-агент собирает экраны из вашей дизайн-системы, переносит макеты в код и сверяет результат — без суеты, как капибара.",
   stats: [
@@ -123,6 +124,7 @@ const english: typeof russian = {
   documentation: "Documentation",
   heroFirst: "Capybaras never rush.",
   heroSecond: "But they build fast",
+  localNote: "The bridge runs only on your computer (127.0.0.1) — no servers of its own, no sign-up",
   heroBody:
     "Cappy Bridge connects your agent to Figma. Claude Code or any MCP agent builds screens from your design system, turns mockups into code and checks the result — no fuss, like a capybara.",
   stats: [

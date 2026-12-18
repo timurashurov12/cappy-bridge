@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { siGithub } from "simple-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Capybara, Icon, PeekingCapybara, isStatic } from "./shared";
+import { Capybara, Icon, isStatic } from "./shared";
 import { language, switchLanguage, text, type Language } from "../texts";
 
 /** Флаги рисуем сами: эмодзи-флаги Windows не показывает. */
@@ -53,7 +53,7 @@ export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
         aria-expanded={open}
         aria-label={languageNames[language]}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-full cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-transparent px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] text-light transition-colors hover:border-muted"
+        className="flex h-full cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] text-ink transition-colors hover:border-muted"
       >
         <Flag option={language} />
         {language}
@@ -69,7 +69,7 @@ export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className={`absolute right-0 ${upward ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"} z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-line bg-panel p-1 shadow-[0_16px_40px_#00000080]`}
+            className={`absolute right-0 ${upward ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"} z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-border bg-white p-1 shadow-[0_16px_40px_#5A341833]`}
           >
             {(["ru", "en"] as const).map((option) => (
               <li key={option} role="option" aria-selected={option === language}>
@@ -77,7 +77,7 @@ export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
                   type="button"
                   onClick={() => (option === language ? setOpen(false) : switchLanguage(option))}
                   className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-0 px-3 py-[9px] text-left font-sans text-[14px] font-medium leading-[1.21] transition-colors ${
-                    option === language ? "bg-[#3A2D20] text-light" : "bg-transparent text-muted-light hover:bg-panel-2 hover:text-light"
+                    option === language ? "bg-[#F5E6CF] text-ink" : "bg-transparent text-muted hover:bg-page hover:text-ink"
                   }`}
                 >
                   <Flag option={option} />
@@ -102,7 +102,7 @@ export function Nav() {
     >
       <a href="#top" className="flex items-center gap-3" data-figma-id="1:1751">
         <Capybara size={40} radius={0} />
-        <span className="whitespace-nowrap text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
+        <span className="whitespace-nowrap text-[19px] font-bold leading-[1.21] text-ink">Cappy Bridge</span>
       </a>
       <div className="hidden items-center gap-9 xl:flex" data-figma-id="1:1754">
         {[
@@ -111,7 +111,7 @@ export function Nav() {
           [text.navigation.install, "#install"],
           [text.navigation.documentation, `${repository}#readme`],
         ].map(([label, link]) => (
-          <a key={label} href={link} className="text-[15px] font-medium leading-[1.21] text-muted-light transition-colors hover:text-light">
+          <a key={label} href={link} className="text-[15px] font-medium leading-[1.21] text-muted transition-colors hover:text-ink">
             {label}
           </a>
         ))}
@@ -119,14 +119,14 @@ export function Nav() {
       <div className="flex gap-3" data-figma-id="1:1759">
         <a
           href={repository}
-          className="hidden whitespace-nowrap rounded-[10px] border border-line px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted sm:block"
+          className="hidden whitespace-nowrap rounded-full border border-border bg-white px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted sm:block"
         >
           ★ GitHub
         </a>
         <LanguageSwitch />
         <a
           href="#install"
-          className="whitespace-nowrap rounded-[10px] bg-accent px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-dark transition-transform hover:-translate-y-0.5"
+          className="whitespace-nowrap rounded-full bg-brown px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-white transition-transform hover:-translate-y-0.5"
         >
           {text.install}
         </a>
@@ -145,11 +145,11 @@ function Dots() {
   );
 }
 
-function Window({ title, light, children, figmaId }: { title: string; light?: boolean; children: ReactNode; figmaId?: string }) {
+function Window({ title, light, children, figmaId, className = "flex h-[300px] w-full max-w-[380px] lg:w-[380px] lg:shrink-0" }: { title: string; light?: boolean; children: ReactNode; figmaId?: string; className?: string }) {
   return (
     <div
       data-figma-id={figmaId}
-      className={`flex h-[300px] w-full max-w-[380px] flex-col overflow-hidden lg:w-[380px] lg:shrink-0 rounded-[14px] border shadow-[0_24px_48px_#00000059] ${
+      className={`${className} flex-col overflow-hidden rounded-[14px] border shadow-[0_24px_48px_#5A341826] ${
         light ? "border-border bg-white" : "border-line bg-panel"
       }`}
     >
@@ -210,9 +210,9 @@ const codeLines: [string, string][] = [
   ["</section>", "text-code-tag"],
 ];
 
-function CodeWindow() {
+function CodeWindow({ className }: { className?: string }) {
   return (
-    <Window title="Hero.tsx">
+    <Window title="Hero.tsx" className={className}>
       {codeLines.map(([line, color], index) =>
         isStatic ? (
           <span key={index} className={`whitespace-pre font-mono text-[13px] leading-[22px] ${color}`}>
@@ -235,22 +235,7 @@ function CodeWindow() {
   );
 }
 
-function Connector({ label, delay }: { label: string; delay: number }) {
-  return (
-    <div className="flex shrink-0 flex-col items-center gap-[10px]">
-      <motion.span
-        className="flex size-10 rotate-90 items-center justify-center rounded-full bg-gold lg:rotate-0"
-        animate={isStatic ? undefined : { scale: [1, 1.12, 1] }}
-        transition={{ duration: 1.6, repeat: Infinity, delay, repeatDelay: 1.2 }}
-      >
-        <Icon name="arrow" color="#15110D" size={20} />
-      </motion.span>
-      <span className="font-mono text-[12px] leading-4 text-gold">{label}</span>
-    </div>
-  );
-}
-
-function DiffBadge() {
+function DiffBadge({ position = "left-[206px] top-[250px]" }: { position?: string }) {
   const badge = (
     <span className="flex items-center gap-2 rounded-full bg-green px-[14px] py-[9px] shadow-[0_8px_20px_#4CC38A55]">
       <Icon name="check" color="#0F2A1C" size={16} />
@@ -259,14 +244,14 @@ function DiffBadge() {
   );
   if (isStatic) {
     return (
-      <div className="absolute left-[206px] top-[250px]" data-figma-id="1:1861">
+      <div className={`absolute ${position}`} data-figma-id="1:1861">
         {badge}
       </div>
     );
   }
   return (
     <motion.div
-      className="absolute left-[206px] top-[250px]"
+      className={`absolute ${position}`}
       data-figma-id="1:1861"
       initial={{ opacity: 0, scale: 0.5, y: 10 }}
       whileInView={{ opacity: 1, scale: 1, y: 0 }}
@@ -280,7 +265,7 @@ function DiffBadge() {
 
 export default function Hero() {
   return (
-    <header id="top" className="bg-dark" data-figma-id="1:1749">
+    <header id="top" className="bg-page" data-figma-id="1:1749">
       <div className="mx-auto max-w-[1440px]">
         <div
           className="relative flex flex-col items-center gap-6 px-5 pb-16 pt-14 text-center md:px-10 xl:px-40"
@@ -288,7 +273,7 @@ export default function Hero() {
         >
           <h1 className="m-0 text-[40px] font-extrabold leading-[46px] tracking-[-1px] sm:text-[56px] sm:leading-[62px] lg:text-[76px] lg:leading-[84px] lg:tracking-[-2px]">
             <motion.span
-              className="block text-light"
+              className="block text-ink"
               initial={isStatic ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
@@ -296,7 +281,7 @@ export default function Hero() {
               {text.heroFirst}
             </motion.span>
             <motion.span
-              className="mt-2 block text-accent lg:mt-6"
+              className="mt-2 block bg-gradient-to-r from-accent to-violet bg-clip-text pb-2 text-transparent lg:mt-6"
               initial={isStatic ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25 }}
@@ -305,7 +290,7 @@ export default function Hero() {
             </motion.span>
           </h1>
           <motion.p
-            className="m-0 max-w-[880px] text-balance text-[17px] leading-[28px] text-muted-light lg:text-[19px] lg:leading-[31px]"
+            className="m-0 max-w-[880px] text-balance text-[17px] leading-[28px] text-muted lg:text-[19px] lg:leading-[31px]"
             initial={isStatic ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.45 }}
@@ -316,41 +301,57 @@ export default function Hero() {
             <a
               href="#install"
               data-figma-id="1:1772"
-              className="group flex items-center justify-center gap-[10px] rounded-xl bg-accent px-7 py-[17px] shadow-[0_12px_32px_#E8804A55] transition-transform hover:-translate-y-0.5"
+              className="group flex items-center justify-center gap-[10px] rounded-full bg-accent px-[30px] py-[17px] shadow-[0_12px_32px_#E8804A55] transition-transform hover:-translate-y-0.5"
             >
-              <span className="text-[17px] font-bold leading-[1.21] text-dark">{text.install}</span>
+              <span className="text-[17px] font-bold leading-[1.21] text-white">{text.install}</span>
               <span className="transition-transform group-hover:translate-x-1">
-                <Icon name="arrow" color="#15110D" size={18} />
+                <Icon name="arrow" color="#FFFFFF" size={18} />
               </span>
             </a>
             <a
               href={repository}
               data-figma-id="1:1777"
-              className="flex items-center justify-center gap-[10px] rounded-xl border border-[#3D444D] bg-[#21262D] px-7 py-[17px] text-[17px] font-semibold leading-[1.21] text-[#F0F6FC] transition-colors hover:border-[#8B949E] hover:bg-[#30363D]"
+              className="flex items-center justify-center gap-[10px] rounded-full border border-border bg-white px-[30px] py-[17px] text-[17px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
             >
-              <svg width={20} height={20} viewBox="0 0 24 24" fill="#F0F6FC" aria-hidden="true" className="shrink-0">
+              <svg width={20} height={20} viewBox="0 0 24 24" fill="#1E160F" aria-hidden="true" className="shrink-0">
                 <path d={siGithub.path} />
               </svg>
               {text.github}
             </a>
           </div>
-          <PeekingCapybara className="bottom-0 right-[2%]" size={190} variant="peek" reveal={0.8} />
+          <p className="m-0 flex items-center gap-2 rounded-full border border-border bg-white/70 px-4 py-2 text-[14px] font-medium leading-5 text-muted">
+            <Icon name="shield" color="#5F9B7E" size={16} />
+            {text.localNote}
+          </p>
         </div>
-        <div
-          className="relative flex flex-col items-center justify-center gap-5 px-5 pb-[104px] md:px-10 lg:flex-row lg:px-16"
-          data-figma-id="1:1792"
-        >
-          <Window title="Figma — Landing" light>
-            <MiniPage />
-          </Window>
-          <Connector label="figma_code" delay={0} />
-          <CodeWindow />
-          <Connector label="figma_compare" delay={0.8} />
-          <div className="relative h-[300px] w-full max-w-[380px] lg:w-[380px] lg:shrink-0" data-figma-id="1:1840">
-            <Window title="localhost:3000" light>
-              <MiniPage appear />
-            </Window>
-            <DiffBadge />
+        <div className="px-5 pb-16 md:px-10 lg:px-12" data-figma-id="1:1792">
+          {/* Сцена: картинка с капибарой на мостике, поверх — настоящие окна кода и макета. */}
+          <div
+            className="relative mx-auto hidden aspect-[1344/756] w-full max-w-[1344px] bg-contain bg-center bg-no-repeat lg:block"
+            style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)` }}
+          >
+            <div className="absolute left-[3.65%] top-[18.9%] h-[52.9%] w-[31.4%]">
+              <CodeWindow className="flex h-full w-full" />
+            </div>
+            <div className="absolute left-[64.96%] top-[18.9%] h-[52.9%] w-[31.4%]">
+              <Window title="Figma — Landing" light className="flex h-full w-full">
+                <MiniPage appear />
+              </Window>
+              <DiffBadge position="bottom-4 right-4" />
+            </div>
+          </div>
+          <div className="flex flex-col items-center gap-5 lg:hidden">
+            <div
+              className="aspect-[405/640] w-full max-w-[340px] bg-no-repeat"
+              style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)`, backgroundSize: "332% auto", backgroundPosition: "50% 100%" }}
+            />
+            <CodeWindow />
+            <div className="relative h-[300px] w-full max-w-[380px]">
+              <Window title="Figma — Landing" light>
+                <MiniPage appear />
+              </Window>
+              <DiffBadge position="bottom-4 right-4" />
+            </div>
           </div>
         </div>
       </div>

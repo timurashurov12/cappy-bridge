@@ -5,6 +5,9 @@
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Roboto Mono", ui-monospace, monospace;
 
+  --color-page: #fbf3e6;
+  --color-brown: #5a3418;
+  --color-violet: #8b5cf6;
   --color-dark: #15110d;
   --color-panel: #211a13;
   --color-panel-2: #2a2118;
@@ -34,7 +37,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-dark);
+  background: var(--color-page);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

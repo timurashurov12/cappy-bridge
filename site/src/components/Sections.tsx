@@ -21,7 +21,7 @@ import {
 import { text } from "../texts";
 import { siGithub } from "simple-icons";
 import { LanguageSwitch } from "./Hero";
-import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraUrl, capybaraVariantUrl, isStatic, showExtras } from "./shared";
+import { CapybaraNote, Icon, Reveal, capybaraUrl, capybaraVariantUrl, isStatic, showExtras } from "./shared";
 
 const repository = "https://github.com/timurashurov12/cappy-bridge";
 const sectionPadding = "px-5 py-16 md:px-10 md:py-20 xl:px-24 xl:py-[104px]";
@@ -96,7 +96,7 @@ const manualApps: [string, ReactNode][] = [
 
 export function WorksWith() {
   return (
-    <section className="relative bg-cream" data-figma-id="1:1865">
+    <section className="relative bg-page" data-figma-id="1:1865">
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-[18px] px-5 py-10 md:px-10 xl:px-24">
         <span className="text-[15px] font-semibold leading-[1.21] text-muted">{text.worksWith}</span>
         <div className="flex flex-wrap justify-center gap-3" data-figma-id="1:1867">
@@ -236,7 +236,7 @@ function StackVisual() {
 
 export function Directions() {
   return (
-    <section className="bg-cream" data-figma-id="1:1882">
+    <section className="bg-page" data-figma-id="1:1882">
       <div className={`relative mx-auto flex max-w-[1440px] flex-col items-center gap-12 ${sectionPadding}`}>
         <Reveal className="flex flex-col items-center gap-[14px] text-center" figmaId="1:1883">
           <Kicker color="#E8804A">{text.directionsKicker}</Kicker>
@@ -296,7 +296,7 @@ function ComparePanel({ label, lines, highlight }: { label: string; lines: [numb
 export function Compare() {
   const bullets = text.compareBullets;
   return (
-    <section id="compare" className="bg-white" data-figma-id="1:1929">
+    <section id="compare" className="bg-page" data-figma-id="1:1929">
       <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-16 ${sectionPadding}`}>
         <Reveal className="flex flex-col gap-5 lg:w-[460px] lg:shrink-0" figmaId="1:1930">
           <Kicker color="#4CC38A">{text.compareKicker}</Kicker>
@@ -336,44 +336,47 @@ export function Compare() {
 
 // ── Возможности ──────────────────────────────────────────────
 
-const features: { icon: "pen" | "layers" | "code" | "eye" | "palette" | "folder" | "zap" | "shield"; color: string; title: string; body: string; id: string }[] = [
-  { icon: "pen", color: "#E8804A", title: text.features[0][0], body: text.features[0][1], id: "1:1975" },
+const features: { icon: "pen" | "layers" | "code" | "eye" | "palette" | "folder" | "zap" | "shield"; color: string; title: string; body: string; id: string; wide?: string; half?: boolean }[] = [
+  { icon: "pen", color: "#E8804A", title: text.features[0][0], body: text.features[0][1], id: "1:1975", wide: "designer" },
   { icon: "layers", color: "#F2B544", title: text.features[1][0], body: text.features[1][1], id: "1:1982" },
   { icon: "code", color: "#5B9BF0", title: text.features[2][0], body: text.features[2][1], id: "1:1990" },
   { icon: "eye", color: "#4CC38A", title: text.features[3][0], body: text.features[3][1], id: "1:1997" },
   { icon: "palette", color: "#B07BE8", title: text.features[4][0], body: text.features[4][1], id: "1:2005" },
-  { icon: "folder", color: "#D9A35B", title: text.features[5][0], body: text.features[5][1], id: "1:2015" },
-  { icon: "zap", color: "#E8804A", title: text.features[6][0], body: text.features[6][1], id: "1:2021" },
-  { icon: "shield", color: "#8FB3A0", title: text.features[7][0], body: text.features[7][1], id: "1:2027" },
+  { icon: "zap", color: "#E8804A", title: text.features[6][0], body: text.features[6][1], id: "1:2021", wide: "coffee" },
+  { icon: "folder", color: "#D9A35B", title: text.features[5][0], body: text.features[5][1], id: "1:2015", half: true },
+  { icon: "shield", color: "#5F9B7E", title: text.features[7][0], body: text.features[7][1], id: "1:2027", half: true },
 ];
 
 export function Features() {
   return (
-    <section id="features" className="bg-dark" data-figma-id="1:1970">
+    <section id="features" className="bg-page" data-figma-id="1:1970">
       <div className={`relative mx-auto flex max-w-[1440px] flex-col items-center gap-5 ${sectionPadding}`}>
         <Reveal className="flex flex-col items-center gap-[14px] text-center" figmaId="1:1971">
-          <Kicker color="#F2B544">{text.featuresKicker}</Kicker>
-          <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1.2px] text-light md:text-[48px] md:leading-[56px]">
+          <Kicker color="#E8804A">{text.featuresKicker}</Kicker>
+          <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1.2px] text-ink md:text-[48px] md:leading-[56px]">
             {text.featuresTitle}
           </h2>
         </Reveal>
-        <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid w-full grid-cols-1 gap-5 pt-7 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((feature, index) => (
-            <Reveal key={feature.id} delay={(index % 4) * 0.08} figmaId={feature.id} className="h-full">
-              <div className="group flex h-full flex-col gap-[14px] rounded-[20px] border border-line bg-panel p-7 transition-colors hover:border-[#5A4632]">
+            <Reveal key={feature.id} delay={(index % 4) * 0.08} figmaId={feature.id} className={`h-full ${feature.wide || feature.half ? "sm:col-span-2" : ""}`}>
+              <div className="group flex h-full items-end gap-5 rounded-[22px] border border-border bg-white p-7 shadow-[0_10px_28px_#8A5A1C12] transition-colors hover:border-[#E2CBA8]">
+               <div className="flex flex-1 flex-col gap-[14px]">
                 <span
                   className="flex size-[46px] items-center justify-center rounded-xl transition-transform group-hover:-rotate-6 group-hover:scale-110"
                   style={{ background: `${feature.color}1F` }}
                 >
                   <Icon name={feature.icon} color={feature.color} />
                 </span>
-                <h3 className="m-0 text-[18px] font-bold leading-6 text-light">{feature.title}</h3>
-                <p className="m-0 text-[15px] leading-[23px] text-muted-light">{feature.body}</p>
+                <h3 className="m-0 text-[18px] font-bold leading-6 text-ink">{feature.title}</h3>
+                <p className="m-0 text-[15px] leading-[23px] text-muted">{feature.body}</p>
+               </div>
+               {feature.wide && <img src={capybaraVariantUrl(feature.wide)} alt="" className="hidden h-[150px] w-auto shrink-0 sm:block" />}
               </div>
             </Reveal>
           ))}
         </div>
-        <CapybaraNote text={text.featuresNote} className="bottom-0 right-10 xl:right-24" side="right" size={110} tilt={8} variant="thinking" />
+        <CapybaraNote text={text.featuresNote} className="top-10 right-10 xl:right-24" side="right" size={110} tilt={8} variant="thinking" />
       </div>
     </section>
   );
@@ -498,7 +501,7 @@ function Terminal() {
 
 export function Install() {
   return (
-    <section id="install" className="bg-white" data-figma-id="1:2033">
+    <section id="install" className="bg-page" data-figma-id="1:2033">
       <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-16 ${sectionPadding}`}>
         <Reveal className="flex flex-col gap-5 lg:w-[480px] lg:shrink-0" figmaId="1:2034">
           <Kicker color="#E8804A">{text.installKicker}</Kicker>
@@ -524,50 +527,39 @@ export function Install() {
 
 export function Final() {
   return (
-    <section className="relative bg-dark" data-figma-id="1:2059">
-      <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-5 pb-16 pt-16 text-center md:px-10 xl:px-24 xl:py-[104px]">
-        <motion.div
-          initial={isStatic ? false : { opacity: 0, scale: 0.7, rotate: -10 }}
-          whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
-          whileHover={isStatic ? undefined : { rotate: [0, -6, 6, -3, 0], transition: { duration: 0.6 } }}
-          viewport={{ once: true }}
-          transition={{ type: "spring", stiffness: 180, damping: 12 }}
-          className="relative flex flex-col items-center"
-        >
-          {!isStatic && <span className="absolute top-[18%] size-[260px] rounded-full bg-accent/25 blur-3xl" />}
-          {showExtras ? (
-            <>
-              <img src={capybaraVariantUrl("relax")} alt={text.mascot} className="relative h-[220px] w-auto md:h-[260px]" />
-              <span className="-mt-3 h-4 w-[150px] rounded-[50%] bg-black/50 blur-md" />
-            </>
-          ) : (
-            <Capybara size={200} radius={44} />
-          )}
-        </motion.div>
-        <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1px] text-light md:text-[44px] md:leading-[52px]">
-          {text.finalTitle}
-        </h2>
-        <p className="m-0 text-[18px] leading-7 text-muted-light">{text.finalBody}</p>
-        <div className="flex flex-col gap-[14px] sm:flex-row">
-          <a
-            href="#install"
-            data-figma-id="1:2064"
-            className="group flex items-center justify-center gap-[10px] rounded-xl bg-accent px-7 py-[17px] transition-transform hover:-translate-y-0.5"
-          >
-            <span className="text-[17px] font-bold leading-[1.21] text-dark">{text.install}</span>
-            <span className="transition-transform group-hover:translate-x-1">
-              <Icon name="arrow" color="#15110D" size={18} />
-            </span>
-          </a>
-          <a
-            href={`${repository}#readme`}
-            data-figma-id="1:2069"
-            className="rounded-xl border border-line px-7 py-[17px] text-[17px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted"
-          >
-            {text.documentation}
-          </a>
-        </div>
-        <PeekingCapybara className="bottom-0 right-10 xl:right-24" size={150} variant="sleepy" />
+    <section className="relative bg-page" data-figma-id="1:2059">
+      <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-10 md:px-10 xl:px-24 xl:pb-[104px]">
+        <Reveal className="flex flex-col items-center gap-8 rounded-[32px] border border-[#E9D3B2] bg-[#F5E6CF] px-8 py-8 text-center md:flex-row md:px-12 md:text-left">
+          <motion.img
+            src={capybaraVariantUrl("relax")}
+            alt={text.mascot}
+            className="h-[180px] w-auto shrink-0 md:h-[200px]"
+            whileHover={isStatic ? undefined : { rotate: [0, -6, 6, -3, 0], transition: { duration: 0.6 } }}
+          />
+          <div className="flex flex-1 flex-col gap-3">
+            <h2 className="m-0 text-[28px] font-extrabold leading-9 tracking-[-0.8px] text-ink md:text-[36px] md:leading-[44px]">{text.finalTitle}</h2>
+            <p className="m-0 text-[18px] leading-7 text-muted">{text.finalBody}</p>
+          </div>
+          <div className="flex shrink-0 flex-col gap-3">
+            <a
+              href="#install"
+              data-figma-id="1:2064"
+              className="group flex items-center justify-center gap-[10px] rounded-full bg-brown px-[30px] py-[17px] transition-transform hover:-translate-y-0.5"
+            >
+              <span className="text-[17px] font-bold leading-[1.21] text-white">{text.install}</span>
+              <span className="transition-transform group-hover:translate-x-1">
+                <Icon name="arrow" color="#FFFFFF" size={18} />
+              </span>
+            </a>
+            <a
+              href={`${repository}#readme`}
+              data-figma-id="1:2069"
+              className="rounded-full border border-border bg-white px-[30px] py-[17px] text-center text-[17px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
+            >
+              {text.documentation}
+            </a>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -576,9 +568,9 @@ export function Final() {
 function FooterColumn({ title, links }: { title: string; links: [string, string][] }) {
   return (
     <div className="flex w-[200px] flex-col gap-[14px]">
-      <span className="text-[14px] font-bold leading-[1.21] text-light">{title}</span>
+      <span className="text-[14px] font-bold leading-[1.21] text-ink">{title}</span>
       {links.map(([label, href]) => (
-        <a key={label} href={href} className="text-[15px] leading-[1.21] text-muted-light transition-colors hover:text-light">
+        <a key={label} href={href} className="text-[15px] leading-[1.21] text-muted transition-colors hover:text-ink">
           {label}
         </a>
       ))}
@@ -589,24 +581,24 @@ function FooterColumn({ title, links }: { title: string; links: [string, string]
 export function Footer() {
   const links = text.footerLinks;
   return (
-    <footer className="border-t border-line bg-[#100C09]">
+    <footer className="border-t border-border bg-page">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-5 pb-10 pt-16 md:px-10 xl:px-24">
         <div className="flex flex-col gap-10 md:flex-row">
           <div className="flex flex-1 flex-col items-start gap-[18px]">
             <a href="#" className="flex items-center gap-3">
               <img src={capybaraUrl} alt="" className="size-10" />
-              <span className="text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
+              <span className="text-[19px] font-bold leading-[1.21] text-ink">Cappy Bridge</span>
             </a>
-            <p className="m-0 text-[15px] leading-6 text-muted-light">
+            <p className="m-0 text-[15px] leading-6 text-muted">
               {text.footerTagline[0]}
               <br />
               {text.footerTagline[1]}
             </p>
             <a
               href={repository}
-              className="flex items-center gap-[10px] rounded-[10px] border border-[#3D444D] bg-[#21262D] px-4 py-[10px] text-[15px] font-semibold leading-[1.21] text-[#F0F6FC] transition-colors hover:bg-[#292E36]"
+              className="flex items-center gap-[10px] rounded-full border border-border bg-white px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
             >
-              <svg viewBox="0 0 24 24" className="size-[18px]" fill="#F0F6FC" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="size-[18px]" fill="#1E160F" aria-hidden="true">
                 <path d={siGithub.path} />
               </svg>
               {text.github}
@@ -617,7 +609,7 @@ export function Footer() {
             <FooterColumn title={text.footerResources} links={[[links.documentation, `${repository}#readme`], [links.releasesRaw, `${repository}/releases`], [links.issues, `${repository}/issues`], [links.license, `${repository}/blob/main/LICENSE`]]} />
           </div>
         </div>
-        <div className="h-px w-full bg-line" />
+        <div className="h-px w-full bg-border" />
         <div className="flex flex-col items-start gap-4 text-[14px] leading-[1.21] text-muted md:flex-row md:items-center md:gap-6">
           <span>© 2026 Cappy Bridge</span>
           <span className="flex-1 md:text-center">{text.disclaimer}</span>
