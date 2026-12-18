@@ -495,51 +495,6 @@ export function Install() {
   );
 }
 
-// ── Что нового ───────────────────────────────────────────
-
-const releases = text.releases;
-
-export function WhatsNew() {
-  return (
-    <section id="changelog" className="bg-white">
-      <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-10 lg:flex-row lg:gap-16 ${sectionPadding}`}>
-        <Reveal className="flex flex-col gap-5 lg:w-[460px] lg:shrink-0">
-          <Kicker color="#5B9BF0">{text.newsKicker}</Kicker>
-          <h2 className="m-0 text-[34px] font-extrabold leading-[42px] tracking-[-1px] text-ink md:text-[44px] md:leading-[52px]">
-            {text.newsTitle}
-          </h2>
-          <p className="m-0 text-[18px] leading-[29px] text-muted">
-            {text.newsBefore}
-            <a href={`${repository}/releases`} className="font-semibold text-accent underline-offset-4 hover:underline">
-              {text.newsLink}
-            </a>
-            .
-          </p>
-        </Reveal>
-        <div className="flex flex-1 flex-col gap-5">
-          {releases.map((release, index) => (
-            <Reveal key={release.version} delay={index * 0.1} className="flex gap-5 rounded-[20px] border border-border bg-cream p-6 md:p-7">
-              <span className="h-fit shrink-0 rounded-full bg-ink px-3 py-[6px] text-[14px] font-bold leading-[1.21] text-light">
-                {release.version}
-              </span>
-              <ul className="m-0 flex list-none flex-col gap-3 p-0">
-                {release.items.map((item) => (
-                  <li key={item} className="flex gap-3 text-[16px] leading-6 text-ink">
-                    <span className="mt-[2px]">
-                      <Icon name="check" color="#4CC38A" size={20} />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 // ── Финал и подвал ───────────────────────────────────────────
 
 export function Final() {
@@ -588,7 +543,12 @@ export function Final() {
           </a>
         </div>
         <div className="flex w-full flex-col gap-2 pt-7 text-[14px] leading-[1.21] text-muted-light md:flex-row md:justify-between" data-figma-id="1:2071">
-          <span>Cappy Bridge · MIT · 2026</span>
+          <span>
+            Cappy Bridge · MIT · 2026 ·{" "}
+            <a href={`${repository}/releases`} className="text-muted-light underline-offset-4 transition-colors hover:text-light hover:underline">
+              {text.releasesLink}
+            </a>
+          </span>
           <span>{text.disclaimer}</span>
         </div>
       </div>

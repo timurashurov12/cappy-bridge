@@ -102,9 +102,9 @@ export function Nav() {
     >
       <a href="#top" className="flex items-center gap-3" data-figma-id="1:1751">
         <Capybara size={36} radius={9} />
-        <span className="text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
+        <span className="whitespace-nowrap text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
       </a>
-      <div className="hidden items-center gap-9 lg:flex" data-figma-id="1:1754">
+      <div className="hidden items-center gap-9 xl:flex" data-figma-id="1:1754">
         {[
           [text.navigation.features, "#features"],
           [text.navigation.compare, "#compare"],
@@ -119,14 +119,14 @@ export function Nav() {
       <div className="flex gap-3" data-figma-id="1:1759">
         <a
           href={repository}
-          className="hidden rounded-[10px] border border-line px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted sm:block"
+          className="hidden whitespace-nowrap rounded-[10px] border border-line px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted sm:block"
         >
           ★ GitHub
         </a>
         <LanguageSwitch />
         <a
           href="#install"
-          className="rounded-[10px] bg-accent px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-dark transition-transform hover:-translate-y-0.5"
+          className="whitespace-nowrap rounded-[10px] bg-accent px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-dark transition-transform hover:-translate-y-0.5"
         >
           {text.install}
         </a>
