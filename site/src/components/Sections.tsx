@@ -1,0 +1,537 @@
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraCutUrl, isStatic, showExtras } from "./shared";
+
+const repository = "https://github.com/timurashurov12/cappy-bridge";
+const sectionPadding = "px-5 py-16 md:px-10 md:py-20 xl:px-24 xl:py-[104px]";
+
+function Kicker({ children, color }: { children: ReactNode; color: string }) {
+  return (
+    <span className="text-[13px] font-bold leading-[1.21] tracking-[1.5px]" style={{ color }}>
+      {children}
+    </span>
+  );
+}
+
+// ── Работает с ───────────────────────────────────────────────
+
+export function WorksWith() {
+  const apps = ["Claude Code", "Claude Desktop", "Cursor", "VS Code", "Windsurf", "Codex CLI", "Gemini CLI"];
+  return (
+    <section className="relative bg-cream" data-figma-id="1:1865">
+      <PeekingCapybara className="-top-[111px] left-[6%]" size={180} />
+      <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-[18px] px-5 py-10 md:px-10 xl:px-24">
+        <span className="text-[15px] font-semibold leading-[1.21] text-muted">Работает там, где работает ваш агент</span>
+        <div className="flex flex-wrap justify-center gap-3" data-figma-id="1:1867">
+          {apps.map((app, index) => (
+            <motion.span
+              key={app}
+              className="rounded-full border border-border bg-white px-[18px] py-[10px] text-[16px] font-semibold leading-[1.21] text-ink"
+              initial={isStatic ? false : { opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              whileHover={isStatic ? undefined : { y: -3 }}
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.05 }}
+            >
+              {app}
+            </motion.span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Два направления ──────────────────────────────────────────
+
+function DirectionCard({
+  kicker,
+  color,
+  title,
+  body,
+  visual,
+  figmaId,
+  delay,
+}: {
+  kicker: string;
+  color: string;
+  title: string;
+  body: string;
+  visual: ReactNode;
+  figmaId: string;
+  delay: number;
+}) {
+  return (
+    <Reveal
+      delay={delay}
+      figmaId={figmaId}
+      className="flex flex-1 flex-col gap-[18px] rounded-[28px] border border-border bg-white p-6 shadow-[0_12px_32px_#8A5A1C14] transition-shadow hover:shadow-[0_18px_44px_#8A5A1C26] md:p-10"
+    >
+      <span
+        className="self-start rounded-full px-3 py-[6px] text-[13px] font-bold leading-[1.21] tracking-[1px]"
+        style={{ color, background: `${color}1F` }}
+      >
+        {kicker}
+      </span>
+      <h3 className="m-0 text-[28px] font-extrabold leading-9 tracking-[-0.6px] text-ink md:text-[32px] md:leading-10">{title}</h3>
+      <p className="m-0 text-[17px] leading-[27px] text-muted">{body}</p>
+      {visual}
+    </Reveal>
+  );
+}
+
+function DrawVisual() {
+  const lines: [string, string][] = [
+    ["figma_build({", "text-code-tag"],
+    ['  gap: "Space::l",', "text-light"],
+    ['  component: "Кнопка",', "text-light"],
+    ["  variant: {", "text-light"],
+    ['    Вид: "Основная" }', "text-light"],
+    ["})", "text-code-tag"],
+  ];
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-1 flex-col gap-[2px] overflow-hidden rounded-[14px] bg-panel px-5 py-[18px]">
+        {lines.map(([line, color]) => (
+          <span key={line} className={`whitespace-pre font-mono text-[13px] leading-[22px] ${color}`}>
+            {line}
+          </span>
+        ))}
+      </div>
+      <div className="flex w-full flex-col gap-3 rounded-[14px] border border-border bg-[#FBF4E8] p-5 sm:w-[250px]">
+        <span className="h-3 w-[150px] rounded-md bg-ink" />
+        <span className="h-2 w-[210px] max-w-full rounded bg-[#D9C9B1]" />
+        <span className="h-2 w-[180px] rounded bg-[#D9C9B1]" />
+        <motion.span
+          className="self-start rounded-[9px] bg-accent px-[18px] py-[9px] text-[13px] font-bold leading-[1.21] text-white"
+          animate={isStatic ? undefined : { scale: [1, 1.06, 1] }}
+          transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1 }}
+        >
+          Основная
+        </motion.span>
+      </div>
+    </div>
+  );
+}
+
+function StackVisual() {
+  const stacks: [string, string][] = [
+    ["React", "#2D8BB8"],
+    ["Vue", "#2F9D6E"],
+    ["Svelte", "#E0582E"],
+    ["HTML + CSS", "#8A5A1C"],
+  ];
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (isStatic) return;
+    const timer = window.setInterval(() => setActive((index) => (index + 1) % stacks.length), 1600);
+    return () => window.clearInterval(timer);
+  }, [stacks.length]);
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div className="flex w-full flex-col gap-3 rounded-[14px] border border-border bg-[#FBF4E8] p-5 sm:w-[220px]">
+        <span className="text-[12px] font-bold leading-[1.21] tracking-[1px] text-muted">Макет</span>
+        <span className="h-[10px] w-[120px] rounded-[5px] bg-ink" />
+        <span className="h-[7px] w-[160px] rounded bg-[#D9C9B1]" />
+        <span className="h-[22px] w-[70px] rounded-[7px] bg-accent" />
+      </div>
+      <span className="self-center rotate-90 sm:rotate-0">
+        <Icon name="arrow" color="#7D6A55" size={26} />
+      </span>
+      <div className="flex flex-1 flex-col gap-2">
+        {stacks.map(([name, color], index) => (
+          <span
+            key={name}
+            className="rounded-[10px] px-4 py-[11px] text-[15px] font-bold leading-[1.21] transition-all duration-300"
+            style={{
+              color,
+              background: `${color}17`,
+              boxShadow: !isStatic && index === active ? `inset 0 0 0 2px ${color}` : "none",
+            }}
+          >
+            {name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Directions() {
+  return (
+    <section className="bg-cream" data-figma-id="1:1882">
+      <div className={`relative mx-auto flex max-w-[1440px] flex-col items-center gap-12 ${sectionPadding}`}>
+        <Reveal className="flex flex-col items-center gap-[14px] text-center" figmaId="1:1883">
+          <Kicker color="#E8804A">ДВА НАПРАВЛЕНИЯ</Kicker>
+          <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1.2px] text-ink md:text-[48px] md:leading-[56px]">
+            Один мост — и дизайнер, и верстальщик
+          </h2>
+        </Reveal>
+        <div className="flex w-full flex-col gap-6 lg:flex-row" data-figma-id="1:1886">
+          <DirectionCard
+            figmaId="1:1887"
+            delay={0}
+            kicker="В FIGMA"
+            color="#E8804A"
+            title="Рисует экраны"
+            body="Собирает экран одним вызовом из ваших компонентов, стилей и переменных — и сразу видит картинку результата."
+            visual={<DrawVisual />}
+          />
+          <DirectionCard
+            figmaId="1:1906"
+            delay={0.12}
+            kicker="В КОД"
+            color="#5B9BF0"
+            title="Верстает из Figma"
+            body="figma_code даёт эталон по правилам: flexbox из auto-layout, токены вместо цифр. Агент переносит его в ваш стек."
+            visual={<StackVisual />}
+          />
+        </div>
+        <CapybaraNote text="Могу и так, и так" className="-top-2 right-10 xl:right-24" side="right" size={110} mirror />
+      </div>
+    </section>
+  );
+}
+
+// ── Сверка ───────────────────────────────────────────────────
+
+function ComparePanel({ label, lines, highlight }: { label: string; lines: [number, number, string][]; highlight?: boolean }) {
+  return (
+    <div className="flex h-[240px] flex-1 flex-col gap-3 rounded-2xl border border-border bg-white p-[22px]">
+      <span className="text-[12px] font-bold leading-[1.21] tracking-[1px] text-muted">{label}</span>
+      {lines.map(([width, height, color], index) => {
+        const isDifference = highlight && color === "#EF5B4F";
+        const style = { width, height, borderRadius: height / 2, background: color, maxWidth: "100%" };
+        return isDifference && !isStatic ? (
+          <motion.span
+            key={index}
+            style={style}
+            animate={{ opacity: [1, 0.35, 1] }}
+            transition={{ duration: 1.4, repeat: Infinity }}
+          />
+        ) : (
+          <span key={index} style={style} />
+        );
+      })}
+    </div>
+  );
+}
+
+export function Compare() {
+  const bullets = ["Несколько ширин экрана за один вызов", "Все варианты компонента разом", "Область отличия → узел макета → значение"];
+  return (
+    <section id="compare" className="bg-white" data-figma-id="1:1929">
+      <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-16 ${sectionPadding}`}>
+        <Reveal className="flex flex-col gap-5 lg:w-[460px] lg:shrink-0" figmaId="1:1930">
+          <Kicker color="#4CC38A">СВЕРКА</Kicker>
+          <h2 className="m-0 text-[34px] font-extrabold leading-[42px] tracking-[-1px] text-ink md:text-[44px] md:leading-[52px]">
+            Не «на глаз»,
+            <br />а со сверкой
+          </h2>
+          <p className="m-0 text-[18px] leading-[29px] text-muted">
+            figma_compare снимает страницу, накладывает на макет и показывает, где они расходятся, — с узлом макета у каждой
+            области. Агент правит конкретное значение и сверяет снова. Сглаживание шрифтов в браузере и Figma всё равно чуть
+            отличается — это видно и честно отмечено.
+          </p>
+          <div className="flex flex-col gap-3" data-figma-id="1:1934">
+            {bullets.map((bullet) => (
+              <div key={bullet} className="flex items-center gap-3">
+                <Icon name="check" color="#4CC38A" size={20} />
+                <span className="text-[16px] font-medium leading-6 text-ink">{bullet}</span>
+              </div>
+            ))}
+          </div>
+        </Reveal>
+        <Reveal delay={0.15} className="flex flex-1 flex-col gap-[14px] rounded-3xl bg-[#F7EEE1] p-4 md:p-5" figmaId="1:1947">
+          <div className="flex flex-col gap-[14px] sm:flex-row" data-figma-id="1:1948">
+            <ComparePanel label="МАКЕТ" lines={[[170, 14, "#1E160F"], [130, 14, "#1E160F"], [190, 8, "#D9C9B1"], [90, 26, "#E8804A"]]} />
+            <ComparePanel label="РЕЗУЛЬТАТ" lines={[[170, 14, "#1E160F"], [130, 14, "#1E160F"], [190, 8, "#D9C9B1"], [96, 26, "#E8804A"]]} />
+            <ComparePanel label="ОТЛИЧИЯ" highlight lines={[[170, 14, "#E9DFD0"], [130, 14, "#E9DFD0"], [190, 8, "#EFE6D8"], [96, 26, "#EF5B4F"]]} />
+          </div>
+          <div className="flex items-center gap-3 rounded-xl bg-[#FDECEA] px-[18px] py-[14px]" data-figma-id="1:1967">
+            <span className="size-[10px] shrink-0 rounded-full bg-red" />
+            <span className="font-mono text-[13px] leading-5 text-ink">Button primary · 1:19 — ширина 96 вместо 90: padding 28 → 25</span>
+          </div>
+        </Reveal>
+        <CapybaraNote text="Нашла 6 px — правлю" className="bottom-8 right-10 xl:right-24" side="right" size={100} tilt={-6} />
+      </div>
+    </section>
+  );
+}
+
+// ── Возможности ──────────────────────────────────────────────
+
+const features: { icon: "pen" | "layers" | "code" | "eye" | "palette" | "folder" | "zap" | "shield"; color: string; title: string; body: string; id: string }[] = [
+  { icon: "pen", color: "#E8804A", title: "Рисует экраны", body: "figma_build: дерево в записи как CSS, всё одним атомарным заданием.", id: "1:1975" },
+  { icon: "layers", color: "#F2B544", title: "Дизайн-система", body: "Компоненты, варианты, стили и переменные файла — по именам.", id: "1:1982" },
+  { icon: "code", color: "#5B9BF0", title: "Эталон кода", body: "figma_code: HTML и CSS по макету с data-figma-id для сверки.", id: "1:1990" },
+  { icon: "eye", color: "#4CC38A", title: "Сверка", body: "Картинка отличий и узел макета у каждого. Ширины и варианты разом.", id: "1:1997" },
+  { icon: "palette", color: "#B07BE8", title: "Токены в CSS", body: "Переменные с режимами, текстовые стили и тени — одним файлом.", id: "1:2005" },
+  { icon: "folder", color: "#D9A35B", title: "Ассеты пачкой", body: "Все иконки и картинки блока в папку проекта, без повторов.", id: "1:2015" },
+  { icon: "zap", color: "#E8804A", title: "Без лимитов", body: "Plugin API на вашем компьютере, а не облачный Figma MCP.", id: "1:2021" },
+  { icon: "shield", color: "#8FB3A0", title: "Только локально", body: "Мост на 127.0.0.1 с ключом; сайты в браузере не достучатся.", id: "1:2027" },
+];
+
+export function Features() {
+  return (
+    <section id="features" className="bg-dark" data-figma-id="1:1970">
+      <div className={`relative mx-auto flex max-w-[1440px] flex-col items-center gap-5 ${sectionPadding}`}>
+        <Reveal className="flex flex-col items-center gap-[14px] pb-7 text-center" figmaId="1:1971">
+          <Kicker color="#F2B544">ВОЗМОЖНОСТИ</Kicker>
+          <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1.2px] text-light md:text-[48px] md:leading-[56px]">
+            Всё для работы с макетом
+          </h2>
+        </Reveal>
+        <div className="grid w-full grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {features.map((feature, index) => (
+            <Reveal key={feature.id} delay={(index % 4) * 0.08} figmaId={feature.id} className="h-full">
+              <div className="group flex h-full flex-col gap-[14px] rounded-[20px] border border-line bg-panel p-7 transition-colors hover:border-[#5A4632]">
+                <span
+                  className="flex size-[46px] items-center justify-center rounded-xl transition-transform group-hover:-rotate-6 group-hover:scale-110"
+                  style={{ background: `${feature.color}1F` }}
+                >
+                  <Icon name={feature.icon} color={feature.color} />
+                </span>
+                <h3 className="m-0 text-[18px] font-bold leading-6 text-light">{feature.title}</h3>
+                <p className="m-0 text-[15px] leading-[23px] text-muted-light">{feature.body}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+        <CapybaraNote text="Всё это — один файл" className="right-10 top-16 xl:right-24" side="right" size={100} tilt={8} mirror />
+      </div>
+    </section>
+  );
+}
+
+// ── Установка ────────────────────────────────────────────────
+
+type TerminalLine = { text: string; kind: "comment" | "command" | "ok" | "gap" };
+const terminals: Record<string, TerminalLine[]> = {
+  "Claude Code": [
+    { text: "# плагин и мост", kind: "comment" },
+    { text: "/plugin marketplace add timurashurov12/cappy-bridge", kind: "command" },
+    { text: "/plugin install cappy-bridge@cappy-bridge", kind: "command" },
+    { text: "", kind: "gap" },
+    { text: "# ключ для плагина Figma — в буфер обмена", kind: "comment" },
+    { text: "/cappy-bridge:key", kind: "command" },
+    { text: "✓ Ключ в буфере обмена", kind: "ok" },
+  ],
+  Cursor: [
+    { text: "# скачать мост и подключить к Cursor", kind: "comment" },
+    { text: "curl -fsSL https://raw.githubusercontent.com/timurashurov12/cappy-bridge/main/install.sh | sh -s -- cursor", kind: "command" },
+    { text: "", kind: "gap" },
+    { text: "# ключ для плагина Figma", kind: "comment" },
+    { text: "~/.cappy-bridge/bin/cappy key --copy", kind: "command" },
+    { text: "✓ Ключ в буфере обмена", kind: "ok" },
+  ],
+  Другие: [
+    { text: "# claude-desktop, windsurf, vscode, gemini, codex", kind: "comment" },
+    { text: "cappy install claude-desktop", kind: "command" },
+    { text: "", kind: "gap" },
+    { text: "# Windows, PowerShell", kind: "comment" },
+    { text: "irm …/install.ps1 | iex", kind: "command" },
+    { text: "✓ Перезапустите приложение", kind: "ok" },
+  ],
+};
+const lineColor = { comment: "text-code-comment", command: "text-gold", ok: "text-green", gap: "" };
+
+function Terminal() {
+  const [tab, setTab] = useState("Claude Code");
+  return (
+    <div
+      className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-panel shadow-[0_24px_56px_#2B1D1040]"
+      data-figma-id="1:2038"
+    >
+      <div className="flex items-center gap-[18px] bg-panel-2 px-4 py-3">
+        <div className="hidden gap-[7px] sm:flex">
+          {["#FF5F57", "#FEBC2E", "#28C840"].map((color) => (
+            <span key={color} className="size-[10px] rounded-full" style={{ background: color }} />
+          ))}
+        </div>
+        <div className="flex gap-[6px]">
+          {Object.keys(terminals).map((name) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => setTab(name)}
+              className={`cursor-pointer rounded-lg border-0 px-[14px] py-[7px] font-sans text-[13px] font-semibold leading-[1.21] transition-colors ${
+                tab === name ? "bg-[#3A2D20] text-light" : "bg-transparent text-muted-light hover:text-light"
+              }`}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="min-h-[240px] overflow-x-auto px-[26px] pb-7 pt-[22px]">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={tab}
+            className="flex flex-col"
+            initial={isStatic ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            {terminals[tab].map((line, index) =>
+              line.kind === "gap" ? (
+                <span key={index} className="h-[14px]" />
+              ) : (
+                <motion.span
+                  key={index}
+                  className={`whitespace-pre font-mono text-[15px] leading-[26px] ${lineColor[line.kind]}`}
+                  initial={isStatic ? false : { opacity: 0, x: -6 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: index * 0.22, duration: 0.25 }}
+                >
+                  {line.text}
+                </motion.span>
+              ),
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+export function Install() {
+  return (
+    <section id="install" className="bg-cream" data-figma-id="1:2033">
+      <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-16 ${sectionPadding}`}>
+        <Reveal className="flex flex-col gap-5 lg:w-[480px] lg:shrink-0" figmaId="1:2034">
+          <Kicker color="#E8804A">УСТАНОВКА</Kicker>
+          <h2 className="m-0 text-[34px] font-extrabold leading-[42px] tracking-[-1.2px] text-ink md:text-[48px] md:leading-[56px]">
+            Пара минут —
+            <br />и агент видит Figma
+          </h2>
+          <p className="m-0 text-[18px] leading-[29px] text-muted">
+            В Claude Code — две команды, мост скачается сам. В других приложениях — одна строка: cappy install впишет себя в их
+            настройки. Или просто попросите агента установить по инструкции из README.
+          </p>
+        </Reveal>
+        <Reveal delay={0.15} className="flex min-w-0 flex-1">
+          <Terminal />
+        </Reveal>
+        <CapybaraNote text="Ставится за пару минут" className="bottom-6 left-10 xl:left-24" size={100} tilt={-8} />
+      </div>
+    </section>
+  );
+}
+
+// ── Что нового ───────────────────────────────────────────
+
+const releases: { version: string; items: string[] }[] = [
+  {
+    version: "1.1",
+    items: [
+      "figma_code — эталонные HTML и CSS узла: flexbox из auto-layout, токены, data-figma-id",
+      "figma_compare разом: несколько ширин, все варианты компонента или свой список случаев",
+      "cappy install — подключение к Cursor, VS Code, Windsurf, Claude Desktop, Gemini CLI и Codex",
+      "Сборки для Mac, Linux и Windows в Releases",
+    ],
+  },
+  {
+    version: "1.0",
+    items: ["figma_build — экран одним вызовом из компонентов и переменных файла", "Мост на Rust одним файлом"],
+  },
+];
+
+export function WhatsNew() {
+  return (
+    <section id="changelog" className="bg-white">
+      <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-10 lg:flex-row lg:gap-16 ${sectionPadding}`}>
+        <Reveal className="flex flex-col gap-5 lg:w-[460px] lg:shrink-0">
+          <Kicker color="#5B9BF0">ЧТО НОВОГО</Kicker>
+          <h2 className="m-0 text-[34px] font-extrabold leading-[42px] tracking-[-1px] text-ink md:text-[44px] md:leading-[52px]">
+            Что добавили
+          </h2>
+          <p className="m-0 text-[18px] leading-[29px] text-muted">
+            Полные описания версий — в{" "}
+            <a href={`${repository}/releases`} className="font-semibold text-accent underline-offset-4 hover:underline">
+              Releases на GitHub
+            </a>
+            .
+          </p>
+        </Reveal>
+        <div className="flex flex-1 flex-col gap-5">
+          {releases.map((release, index) => (
+            <Reveal key={release.version} delay={index * 0.1} className="flex gap-5 rounded-[20px] border border-border bg-cream p-6 md:p-7">
+              <span className="h-fit shrink-0 rounded-full bg-ink px-3 py-[6px] text-[14px] font-bold leading-[1.21] text-light">
+                {release.version}
+              </span>
+              <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                {release.items.map((item) => (
+                  <li key={item} className="flex gap-3 text-[16px] leading-6 text-ink">
+                    <span className="mt-[2px]">
+                      <Icon name="check" color="#4CC38A" size={20} />
+                    </span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── Финал и подвал ───────────────────────────────────────────
+
+export function Final() {
+  return (
+    <footer className="bg-dark" data-figma-id="1:2059">
+      <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-5 pb-10 pt-16 text-center md:px-10 xl:px-24 xl:pt-[104px]">
+        <motion.div
+          initial={isStatic ? false : { opacity: 0, scale: 0.7, rotate: -10 }}
+          whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
+          whileHover={isStatic ? undefined : { rotate: [0, -6, 6, -3, 0], transition: { duration: 0.6 } }}
+          viewport={{ once: true }}
+          transition={{ type: "spring", stiffness: 180, damping: 12 }}
+          className="relative flex flex-col items-center"
+        >
+          {showExtras && <span className="absolute top-[18%] size-[260px] rounded-full bg-accent/25 blur-3xl" />}
+          {showExtras ? (
+            <>
+              <img src={capybaraCutUrl} alt="Капибара Cappy" className="relative h-[230px] w-auto md:h-[280px]" />
+              <span className="-mt-3 h-4 w-[150px] rounded-[50%] bg-black/50 blur-md" />
+            </>
+          ) : (
+            <Capybara size={200} radius={44} />
+          )}
+        </motion.div>
+        <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1px] text-light md:text-[44px] md:leading-[52px]">
+          Капибара спокойна — макет и код сверены
+        </h2>
+        <p className="m-0 text-[18px] leading-7 text-muted-light">Бесплатно, открытый код, MIT.</p>
+        <div className="flex flex-col gap-[14px] sm:flex-row">
+          <a
+            href="#install"
+            data-figma-id="1:2064"
+            className="group flex items-center justify-center gap-[10px] rounded-xl bg-accent px-7 py-[17px] transition-transform hover:-translate-y-0.5"
+          >
+            <span className="text-[17px] font-bold leading-[1.21] text-dark">Установить</span>
+            <span className="transition-transform group-hover:translate-x-1">
+              <Icon name="arrow" color="#15110D" size={18} />
+            </span>
+          </a>
+          <a
+            href={`${repository}#readme`}
+            data-figma-id="1:2069"
+            className="rounded-xl border border-line px-7 py-[17px] text-[17px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted"
+          >
+            Документация
+          </a>
+        </div>
+        <div className="flex w-full flex-col gap-2 pt-7 text-[14px] leading-[1.21] text-muted-light md:flex-row md:justify-between" data-figma-id="1:2071">
+          <span>Cappy Bridge · MIT · 2026</span>
+          <span>Независимый проект, не связан с Figma, Inc. и Anthropic</span>
+        </div>
+      </div>
+    </footer>
+  );
+}

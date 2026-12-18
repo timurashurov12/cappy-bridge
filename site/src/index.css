@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Цвета и шрифты макета «Cappy Bridge — Landing v2». */
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, monospace;
+
+  --color-dark: #15110d;
+  --color-panel: #211a13;
+  --color-panel-2: #2a2118;
+  --color-line: #3a2e21;
+  --color-cream: #fff8ee;
+  --color-border: #efe2ce;
+  --color-ink: #1e160f;
+  --color-light: #f8efe2;
+  --color-muted-light: #b3a28b;
+  --color-muted: #7d6a55;
+  --color-accent: #e8804a;
+  --color-gold: #f2b544;
+  --color-green: #4cc38a;
+  --color-red: #ef5b4f;
+  --color-blue: #5b9bf0;
+  --color-purple: #b07be8;
+  --color-code-tag: #e9a06e;
+  --color-code-attr: #7fb8f5;
+  --color-code-comment: #7e6e58;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--color-dark);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
