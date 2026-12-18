@@ -1,0 +1,23 @@
+{
+  "name": "cappy-bridge",
+  "version": "1.0.0",
+  "description": "Макеты Figma → код 1 к 1: spec узла с токенами, выгрузка токенов в CSS, иконки и картинки пачкой, сверка вёрстки с макетом. Читает и правит любой открытый файл через локальный плагин Cappy Bridge.",
+  "author": {
+    "name": "Timur Ashurov",
+    "url": "https://github.com/timurashurov12",
+    "email": "tima12.09.95@gmail.com"
+  },
+  "repository": "https://github.com/timurashurov12/cappy-bridge",
+  "keywords": [
+    "figma",
+    "design",
+    "design-tokens",
+    "mcp",
+    "layout",
+    "pixel-perfect"
+  ],
+  "homepage": "https://github.com/timurashurov12/cappy-bridge#readme",
+  "license": "MIT",
+  "displayName": "Cappy Bridge",
+  "icon": "./assets/logo-256.png"
+}

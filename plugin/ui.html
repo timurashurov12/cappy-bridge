@@ -1,0 +1,116 @@
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; padding: 12px; font: 12px/1.5 Inter, -apple-system, Helvetica, Arial, sans-serif; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 5px; background: #888; flex: none; }
+  .dot.on { background: #35C759; } .dot.busy { background: #F5A623; }
+  #state { flex: 1; } input { flex: 1; min-width: 0; padding: 5px 7px; border-radius: 6px;
+    border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; }
+  button { padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(128,128,128,.45);
+    background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.go { background: #18A0FB; border-color: #18A0FB; color: #fff; }
+  #log { white-space: pre-wrap; font: 11px ui-monospace, Menlo, monospace; opacity: .8;
+    max-height: 70px; overflow: auto; }
+  #state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  button.icon { flex: none; width: 26px; height: 26px; padding: 0; line-height: 1; }
+  #hint { font-size: 11px; opacity: .75; margin: 0 0 8px; }
+  #hint:empty { display: none; }
+  body.mini { padding: 7px 10px; }
+  body.mini .hide { display: none; }
+  body.mini .row { margin: 0; }
+</style>
+<div class="row"><span class="dot" id="dot"></span><span id="state">не подключён</span>
+  <button class="icon" id="mini" title="Свернуть">–</button></div>
+<div class="row hide"><input id="url" value="http://localhost:8788"><input id="token" placeholder="ключ" style="max-width:90px"></div>
+<div class="row hide"><button class="go" id="go">Подключить</button><button id="stop">Отключить</button></div>
+<div id="hint" class="hide"></div>
+<div id="log" class="hide"></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const post = (m) => parent.postMessage({ pluginMessage: m }, '*');
+  const sid = Math.random().toString(36).slice(2, 10);   // эта копия плагина = один открытый файл
+  let who = '';   // аккаунт Figma — показываем в строке состояния
+  let running = false, jobs = 0, lines = [], busyNow = false;
+  const log = (t) => { lines.unshift(new Date().toLocaleTimeString() + ' ' + t); lines = lines.slice(0, 30);
+    $('log').textContent = lines.join('\n'); };
+  const set = (cls, text) => { $('dot').className = 'dot ' + (cls || ''); $('state').textContent = text; };
+  // Подсказка под полями: что делать, если не подключается.
+  const HINTS = {
+    token: 'Нужен ключ. В Claude Code: /cappy-bridge:key — ключ окажется в буфере обмена. Вставьте сюда и нажмите «Подключить». Это один раз на компьютер.',
+    down: 'Мост не запущен. Он работает, пока открыта сессия Claude Code с плагином cappy-bridge. Плагин переподключится сам.',
+  };
+  const hint = (k) => { $('hint').textContent = k ? HINTS[k] : '';
+    if (k && document.body.classList.contains('mini')) setMini(false); };
+  const base = () => $('url').value.trim().replace(/\/+$/, '');
+  const hdr = () => ({ 'x-token': $('token').value.trim(), 'content-type': 'application/json' });
+
+  async function loop() {
+    // Долгий опрос: сервер держит запрос, пока не появится задание, и отвечает сразу.
+    while (running) {
+      try {
+        const r = await fetch(base() + '/next?wait=25&sid=' + sid, { headers: hdr() });
+        if (r.status === 403) { running = false; set('', 'ключ не подошёл'); hint('token'); return; }
+        hint(null);
+        const job = await r.json();
+        if (!job || !job.op) { set('on', 'на связи' + who + ' · заданий: ' + jobs); continue; }
+        busyNow = true; set('busy', 'выполняю: ' + job.op); log('→ ' + job.op);
+        await new Promise((resolve) => { pending = resolve; post({ type: 'job', id: job.id, op: job.op, args: job.args }); });
+      } catch (e) {
+        set('', 'мост не запущен · жду'); hint('down'); await new Promise(r => setTimeout(r, 2000));
+      }
+    }
+  }
+  let pending = null;
+
+  async function start() {
+    post({ type: 'save', token: $('token').value.trim(), url: $('url').value.trim() });
+    if (running) return;
+    running = true; set('', 'подключаюсь…');
+    post({ type: 'hello' });
+    loop();
+  }
+
+  onmessage = async (e) => {
+    const m = e.data.pluginMessage; if (!m) return;
+    if (m.type === 'loaded') {
+      if (m.url) $('url').value = m.url; $('token').value = m.token;
+      if (m.mini) setMini(true, false);
+      if (m.token) start();
+      else probe();
+    } else if (m.type === 'hello') {
+      if (m.info.user) who = ' · ' + m.info.user.name;
+      try {
+        const r = await fetch(base() + '/hello', { method: 'POST', headers: hdr(), body: JSON.stringify(Object.assign({ sid: sid }, m.info)) });
+        if (r.status === 403) { running = false; set('', 'ключ не подошёл'); hint('token'); }
+        else if (!busyNow) set('on', 'на связи' + who + ' · заданий: ' + jobs);
+      } catch (_) { set('', 'мост не запущен · жду'); hint('down'); }
+    } else if (m.type === 'job-result') {
+      jobs++; log(m.ok ? '← готово' : '← ОШИБКА: ' + m.error);
+      try { await fetch(base() + '/result', { method: 'POST', headers: hdr(), body: JSON.stringify(m) }); }
+      catch (_) { log('не смог отправить ответ'); }
+      busyNow = false; set('on', 'на связи' + who + ' · заданий: ' + jobs);
+      if (pending) { const f = pending; pending = null; f(); }
+    }
+  };
+  // Без токена: /ping не требует токена — показываем, жив ли мост и что делать дальше.
+  async function probe() {
+    try {
+      const r = await fetch(base() + '/ping');
+      if (r.ok) { set('', 'мост на связи · нужен ключ'); hint('token'); return; }
+    } catch (_) {}
+    set('', 'мост не запущен'); hint('down');
+  }
+  $('go').onclick = start;
+  $('stop').onclick = () => { running = false; set('', 'отключён'); };
+  // Свёрнуто: одна строка 264×40, развёрнуто: 300×190 (с местом под подсказку). Размер окна и вид меняются вместе,
+  // в том числе при запуске: иначе окно открывалось бы большим с вёрсткой для маленького.
+  function setMini(on, remember) {
+    document.body.classList.toggle('mini', on);
+    $('mini').textContent = on ? '▣' : '–';
+    $('mini').title = on ? 'Развернуть' : 'Свернуть';
+    post({ type: 'resize', w: on ? 264 : 300, h: on ? 40 : 190 });
+    if (remember !== false) post({ type: 'save-mini', mini: on });
+  }
+  $('mini').onclick = () => setMini(!document.body.classList.contains('mini'));
+  post({ type: 'load' });
+</script>

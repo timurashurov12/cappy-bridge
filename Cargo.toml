@@ -1,0 +1,28 @@
+[package]
+name = "cappy-bridge"
+version = "1.0.0"
+edition = "2021"
+description = "Мост Claude Code к открытому файлу Figma: MCP-сервер, сервер моста и консоль в одном файле"
+license = "MIT"
+repository = "https://github.com/timurashurov12/cappy-bridge"
+
+[[bin]]
+name = "cappy"
+path = "src/main.rs"
+
+[dependencies]
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+tiny_http = "0.12"
+ureq = { version = "2", default-features = false, features = ["json"] }
+png = "0.17"
+base64 = "0.22"
+sha1_smol = "1"
+getrandom = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

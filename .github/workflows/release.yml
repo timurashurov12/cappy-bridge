@@ -1,0 +1,60 @@
+# Релиз: тег v* → сборка cappy под Mac, Linux и Windows и файлы в GitHub Releases.
+# Запускатель плагина (bin/launch.sh) скачивает отсюда файл под свою систему.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: rustup target add ${{ matrix.target }}
+      - name: musl
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Сборка
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Файл для релиза
+        shell: bash
+        run: |
+          extension=""
+          [[ "${{ matrix.target }}" == *windows* ]] && extension=".exe"
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/cappy$extension" "dist/cappy-${{ matrix.target }}$extension"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cappy-${{ matrix.target }}
+          path: dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Контрольные суммы
+        run: cd dist && sha256sum cappy-* > SHA256SUMS
+      - name: Релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" dist/* --repo "${{ github.repository }}" \
+            --title "Cappy Bridge ${{ github.ref_name }}" --generate-notes

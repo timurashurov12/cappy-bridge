@@ -1,0 +1,166 @@
+<p align="center">
+  <img src="assets/logo.svg" width="200" alt="Cappy Bridge — капибара на мостике">
+</p>
+
+<h1 align="center">Cappy Bridge</h1>
+
+<p align="center">
+  <b>Из Figma в код — один в один.</b><br>
+  Плагин Claude Code: читает и правит открытый файл Figma,<br>верстает по макету и сверяет результат.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-e8b04a" alt="MIT"></a>
+  <img src="https://img.shields.io/badge/Rust-один%20файл-b7410e" alt="Rust, один файл">
+    <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Плагин Claude Code">
+</p>
+
+<p align="center">
+  <a href="#быстрый-старт">Быстрый старт</a> ·
+  <a href="#инструменты-claude-code">Инструменты</a> ·
+  <a href="#команды">Команды</a> ·
+  <a href="#как-устроено">Как устроено</a>
+</p>
+
+---
+
+## Что умеет
+
+- **Вёрстка 1 к 1.** `spec` отдаёт всё для вёрстки блока: раскладку, отступы, размеры, цвета
+  и шрифты с именами токенов. `/cappy-bridge:build` верстает выделенный блок в вашем проекте.
+- **Токены в CSS.** Переменные, режимы (светлая и тёмная тема), текстовые стили и тени —
+  одним вызовом в готовый CSS.
+- **Иконки и картинки пачкой.** Все SVG и PNG блока в папку проекта, без повторов.
+- **Сверка с макетом.** Картинка «макет | результат | отличия», и у каждого отличия —
+  узел макета, который его вызвал.
+- **Правка макетов.** Создаёт и меняет узлы, переменные и стили, с откатом.
+- **Любой файл.** Мост ничего не знает про конкретные проекты и работает со всем, что открыто в Figma.
+- **Без лимитов, один файл.** Работает локально через Plugin API, а не через Figma MCP.
+
+## Быстрый старт
+
+Нужны Figma Desktop и [Rust](https://rustup.rs) — мост собирается сам при первом запуске
+(готовые файлы для Mac, Linux и Windows появятся в GitHub Releases).
+
+**1. Плагин в Figma.** Скачайте репозиторий:
+
+```bash
+git clone https://github.com/timurashurov12/cappy-bridge.git
+```
+
+В Figma Desktop: Plugins → Development → Import plugin from manifest… →
+`cappy-bridge/plugin/manifest.json`.
+
+**2. Плагин в Claude Code.**
+
+```
+/plugin marketplace add timurashurov12/cappy-bridge
+/plugin install cappy-bridge@cappy-bridge
+```
+
+**3. Подключение.** Откройте файл в Figma и запустите **Cappy Bridge** (Plugins → Development).
+В первый раз выполните в Claude Code `/cappy-bridge:key` — ключ окажется в буфере обмена, —
+вставьте его в плагин и нажмите «Подключить». Это один раз на компьютер.
+
+**4. Готово.** Выделите блок в Figma и напишите `/cappy-bridge:build`.
+
+## Как устроено
+
+```
+Claude Code ──MCP──▶ cappy mcp ──HTTP──▶ мост :8788 ◀── долгий опрос ── plugin/ (в Figma)
+```
+
+Плагин в Figma не принимает входящих соединений, поэтому сам приходит за заданиями.
+Снаружи это скрыто синхронным `POST /call`. Код в Figma не пересылается — только операции
+Plugin API с JSON-аргументами.
+
+### Состав
+
+| Путь | Что это |
+|---|---|
+| `src/` | Мост на Rust — один файл `cappy`: сервер на `127.0.0.1:8788` (очередь заданий на каждый открытый файл, доступ по ключу, запросы с веб-страниц отклоняются), MCP-сервер и консоль. |
+| `plugin/` | Плагин Figma «Cappy Bridge»: забирает задания и выполняет операции. |
+| `skills/cappy-bridge/` | Скилл: операции, адреса, $-обёртки, приёмы работы. |
+| `.claude-plugin/`, `.mcp.json`, `bin/launch.sh` | Манифест плагина Claude Code, маркетплейс и запуск `cappy`. |
+
+### Запуск моста
+
+Мост запускает MCP-сервер плагина: когда открыта сессия Claude Code, `cappy mcp` поднимает
+мост на `127.0.0.1:8788` в своём процессе и гасит его при выходе. Отдельно запускать не нужно.
+Без Claude Code — `cappy serve`.
+
+Ключ мост создаёт сам при первом запуске в `~/.cappy-bridge/token` (права 600). Его читают
+`cappy` и плагин Figma; ключ из старого `~/.figma-bridge/token` переносится туда.
+Запросы с заголовком `Origin` веб-страницы мост отклоняет: сайт в браузере не может управлять Figma.
+
+## Инструменты Claude Code
+
+| Инструмент | Что делает |
+|---|---|
+| `figma_status` | Жив ли мост, подключён ли плагин, какие файлы открыты |
+| `figma_build` | Нарисовать экран или блок одним вызовом: дерево в короткой записи, похожей на CSS, из компонентов, стилей и токенов файла; в ответе — картинка и карта узлов |
+| `figma_components` | Дизайн-система файла: компоненты с вариантами и свойствами, стили текста, заливок и теней — по именам |
+| `figma_call` | Одна операция: `hello`, `get`, `set`, `call`, `create`, `find`, `tree`, `spec`, `export`, `checkpoint`, `select`. `spec` — всё для вёрстки блока 1 к 1, с именами токенов и стилей |
+| `figma_batch` | Несколько операций одним заданием, со ссылками между шагами и откатом созданного |
+| `figma_selection` | Что выделено в Figma: id, тип, имя, размеры |
+| `figma_tokens` | Все токены файла — переменные по наборам и режимам, текстовые стили, тени — в CSS или JSON |
+| `figma_assets` | Все иконки (SVG) и картинки (PNG) узла одним вызовом в папку проекта; одинаковые — одним файлом |
+| `figma_compare` | Сверка узла макета со скриншотом или страницей: картинка «макет \| результат \| отличия» и области отличий с узлами макета |
+| `figma_export` | Показать узел картинкой прямо в ответе; с `path` — сохранить в PNG / JPG / SVG / PDF |
+
+Если в Figma открыто несколько файлов с плагином, укажите `session` — часть названия файла.
+Формат аргументов — в [skills/cappy-bridge/SKILL.md](skills/cappy-bridge/SKILL.md) и в шапке
+`plugin/code.js`.
+
+### Команды
+
+| Команда | Что делает |
+|---|---|
+| `/cappy-bridge:build [id]` | Сверстать узел 1 к 1 в текущем проекте и довести `figma_compare` до нуля отличий |
+| `/cappy-bridge:compare <id> <url\|png>` | Сверить узел со страницей или скриншотом |
+| `/cappy-bridge:tokens [путь]` | Выгрузить токены в CSS проекта |
+| `/cappy-bridge:spec [id]` | Показать, из чего состоит узел |
+| `/cappy-bridge:key` | Скопировать ключ моста в буфер обмена — для плагина Figma |
+
+Без id берётся то, что выделено в Figma.
+
+## Без Claude Code
+
+```bash
+cappy serve
+cappy ping
+cappy hello --file "Дизайн-система"
+cappy call find '{"scope":"file","types":["PAGE"]}'
+cappy tree id:12:34 --depth 3
+cappy export id:12:34 out.png --scale 2
+cappy checkpoint "перед сборкой"
+```
+
+Из любого языка — HTTP API ниже, ключ в заголовке `x-token`.
+
+## HTTP API сервера
+
+| Запрос | Кто | Что |
+|---|---|---|
+| `GET /ping` | все, без токена | состояние моста и сессий |
+| `POST /call` | агент | `{op, args, session?, timeout?}` → результат |
+| `POST /enqueue`, `GET /result/{id}` | агент | долгие задания |
+| `GET /sessions` | агент | открытые файлы |
+| `GET /next`, `POST /result`, `POST /hello` | плагин | задания и ответы |
+
+Все запросы, кроме `/ping`, — с заголовком `x-token`.
+
+## Документы проекта
+
+- [docs/Status.md](docs/Status.md) — что сделано.
+- [docs/Plan.md](docs/Plan.md) — что делаем дальше.
+- [CLAUDE.md](CLAUDE.md) — правила для Claude при работе с этим кодом.
+
+## Товарные знаки
+
+Cappy Bridge — независимый проект. Он не связан с Figma, Inc. и Anthropic и не одобрен ими.
+Figma — товарный знак Figma, Inc.; Claude и Claude Code — товарные знаки Anthropic, PBC.
+
+## Лицензия
+
+MIT — см. [LICENSE](LICENSE).

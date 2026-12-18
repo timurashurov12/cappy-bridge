@@ -1,0 +1,220 @@
+//! MCP-сервер для Claude Code: JSON-RPC по stdio. Если мост на 8788 не отвечает,
+//! поднимает его в этом же процессе — он живёт, пока открыта сессия Claude Code.
+
+use serde_json::{json, Value};
+use std::io::{BufRead, Write};
+use std::sync::{Arc, Mutex};
+
+use crate::client;
+use crate::server;
+use crate::tools::{self, Block};
+use crate::util::pretty;
+
+const MAX_TEXT_CHARACTERS: usize = 100_000; // длинные ответы (tree, find) обрезаем, чтобы не забить контекст
+
+fn log(message: &str) {
+    eprintln!("[cappy-bridge] {message}");
+}
+
+fn bridge_up() -> bool {
+    client::ping().map(|response| response.get("ok") == Some(&Value::Bool(true))).unwrap_or(false)
+}
+
+fn ensure_bridge() -> Result<(), String> {
+    if bridge_up() {
+        return Ok(());
+    }
+    match server::start("127.0.0.1", 8788) {
+        Ok(()) => log("мост не отвечал — запущен в этом процессе"),
+        Err(e) => log(&format!("порт 8788 занят ({e}), жду ответа моста")),
+    }
+    for _ in 0..25 {
+        if bridge_up() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    Err("не удалось запустить мост: порт 8788 занят чем-то другим?".into())
+}
+
+fn tool_list() -> Value {
+    let session = json!({"type": "string", "description": "Какой открытый файл: часть названия или id сессии. Не нужен, если подключён один файл."});
+    json!([
+      {"name": "figma_status", "description": "Жив ли мост, подключён ли плагин в Figma и какие файлы открыты. Вызывать первым.",
+       "inputSchema": {"type": "object", "properties": {}}},
+      {"name": "figma_call",
+       "description": "Выполнить одну операцию плагина в открытом файле Figma: hello, get, set, call, create, find, tree, spec, export, checkpoint, select. Для вёрстки по макету — spec. Формат args и $-обёртки — в скилле cappy-bridge.",
+       "inputSchema": {"type": "object", "properties": {
+          "op": {"type": "string", "enum": ["hello", "get", "set", "call", "create", "find", "tree", "spec", "selection", "tokens", "export", "checkpoint", "select"]},
+          "args": {"type": "object", "description": "Аргументы операции."},
+          "session": session,
+          "timeout": {"type": "number", "description": "Сколько ждать ответа, секунд (по умолчанию 180)."}},
+        "required": ["op"]}},
+      {"name": "figma_batch",
+       "description": "Несколько операций за одно задание. Шаг — {\"do\": \"<op>\", ...args, \"as\": \"имя\"}; результат шага доступен дальше как {\"$ref\":\"имя\"}. atomic: при ошибке удалить всё созданное.",
+       "inputSchema": {"type": "object", "properties": {
+          "steps": {"type": "array", "items": {"type": "object"}},
+          "atomic": {"type": "boolean"},
+          "quiet": {"type": "boolean", "description": "Вернуть только число выполненных шагов."},
+          "session": session, "timeout": {"type": "number"}},
+        "required": ["steps"]}},
+      {"name": "figma_export",
+       "description": "Показать узел картинкой (PNG/JPG приходит прямо в ответе) и/или сохранить его в файл (PNG, JPG, SVG, PDF). Без scale масштаб подбирается так, чтобы длинная сторона была до 1600 px.",
+       "inputSchema": {"type": "object", "properties": {
+          "target": {"type": "string", "description": "Адрес узла: id:12:34, page, page:Имя, $ссылка."},
+          "path": {"type": "string", "description": "Куда сохранить (абсолютный путь). Без path — только показать."},
+          "scale": {"type": "number", "description": "Масштаб. Без него — до 1600 px по длинной стороне, не больше 2."},
+          "format": {"type": "string", "enum": ["PNG", "JPG", "SVG", "PDF"]},
+          "session": session},
+        "required": ["target"]}},
+      {"name": "figma_build",
+       "description": "Нарисовать экран или блок в Figma одним вызовом: дерево узлов в короткой записи, похожей на CSS. Всё создаётся одним заданием (при ошибке ничего не остаётся), новый экран встаёт справа от остальных, в ответе — его картинка и карта узлов с id. Узел: type (frame|text|rect|ellipse|line|svg|instance; по умолчанию text при наличии text, иначе frame), name, width/height (число|\"fill\"|\"hug\"), layout (row|column), gap (число|\"auto\"), padding (n|[в,г]|[в,п,н,л]), align (start|center|end|between), crossAlign (start|center|end|baseline), wrap, fill/stroke (\"#rrggbb[aa]\" или переменная \"Набор::имя\"), strokeWidth, radius, opacity, clip, shadow {x,y,blur,spread,color,inset}, absolute, x, y; текст: text, font, weight (700 или \"Bold\"), size, lineHeight (n|\"150%\"|\"auto\"), letterSpacing, color, textAlign; svg; экземпляр компонента: component (имя или id), variant {Свойство: значение}, properties {Текст: \"…\", Флаг: true} — имена из figma_components, text — первый текст внутри экземпляра, texts {Имя слоя: \"…\"}; style — текстовый стиль по имени, fillStyle и effectStyle у рамок; props — любые свойства Plugin API как есть; children. gap, padding, radius, size, opacity тоже принимают переменную \"Набор::имя\".",
+       "inputSchema": {"type": "object", "properties": {
+          "tree": {"type": "object", "description": "Корневой узел с children."},
+          "parent": {"type": "string", "description": "Куда вставить: id:12:34 существующего узла. Без него — на текущую страницу справа от остального."},
+          "show": {"type": "boolean", "description": "Вернуть картинку результата (по умолчанию да)."},
+          "session": session},
+        "required": ["tree"]}},
+      {"name": "figma_components",
+       "description": "Дизайн-система открытого файла: компоненты (с вариантами и свойствами), текстовые стили, стили заливок и теней — по именам. Смотреть перед figma_build, чтобы собирать экраны из готовых компонентов и стилей файла, а не рисовать с нуля.",
+       "inputSchema": {"type": "object", "properties": {
+          "query": {"type": "string", "description": "Часть имени — только подходящие."},
+          "session": session}}},
+      {"name": "figma_selection",
+       "description": "Что сейчас выделено в Figma: id, тип, имя, размеры. Когда пользователь говорит «вот это», «выделенное».",
+       "inputSchema": {"type": "object", "properties": {"session": session}}},
+      {"name": "figma_tokens",
+       "description": "Все токены файла: переменные по наборам и режимам, текстовые стили, тени, стили заливок. format \"css\" — готовые CSS-переменные и классы .text-*; переменная «Набор::имя» из spec → --набор-имя. format \"json\" — как есть. path — сохранить в файл.",
+       "inputSchema": {"type": "object", "properties": {
+          "format": {"type": "string", "enum": ["css", "json"]},
+          "path": {"type": "string", "description": "Куда сохранить (абсолютный путь)."},
+          "session": session}}},
+      {"name": "figma_assets",
+       "description": "Все иконки и картинки узла — одним вызовом в папку: векторные иконки в SVG, картинки в PNG. Одинаковые сохраняются одним файлом, имена — по компоненту или узлу. Возвращает, какой узел в каком файле.",
+       "inputSchema": {"type": "object", "properties": {
+          "target": {"type": "string", "description": "Узел: id:12:34."},
+          "dir": {"type": "string", "description": "Папка для файлов (абсолютный путь)."},
+          "format": {"type": "string", "enum": ["auto", "png"], "description": "auto — иконки SVG, картинки PNG (по умолчанию); png — всё в PNG."},
+          "scale": {"type": "number", "description": "Масштаб PNG (по умолчанию 2)."},
+          "session": session},
+        "required": ["target", "dir"]}},
+      {"name": "figma_compare",
+       "description": "Сверить узел макета со свёрстанным результатом: картинка «макет | результат | отличия» и список областей с отличиями — с узлом макета, которому принадлежит каждая. Результат — image (путь к PNG-скриншоту) или url (снимок делает Chrome без окна, размер — как у узла).",
+       "inputSchema": {"type": "object", "properties": {
+          "target": {"type": "string", "description": "Узел макета: id:12:34."},
+          "image": {"type": "string", "description": "PNG-скриншот результата (абсолютный путь)."},
+          "url": {"type": "string", "description": "Страница, где свёрстан только этот блок."},
+          "width": {"type": "number", "description": "Ширина окна для url, px (по умолчанию — ширина узла)."},
+          "height": {"type": "number", "description": "Высота окна для url, px (по умолчанию — высота узла)."},
+          "scale": {"type": "number", "description": "Плотность пикселей снимка для url (по умолчанию 2)."},
+          "threshold": {"type": "number", "description": "Порог отличия цвета 0–255 (по умолчанию 40)."},
+          "wait": {"type": "number", "description": "Для url: сколько мс страница грузит шрифты и картинки перед снимком (по умолчанию 5000)."},
+          "background": {"type": "string", "description": "Фон под прозрачными местами макета, #rrggbb (по умолчанию — цвет угла скриншота)."},
+          "session": session},
+        "required": ["target"]}}
+    ])
+}
+
+fn as_text(value: &Value, compact: bool) -> String {
+    // spec — большое дерево: без отступов он вдвое короче, а читается так же.
+    let text = if compact { value.to_string() } else { pretty(value) };
+    let character_count = text.chars().count();
+    if character_count > MAX_TEXT_CHARACTERS {
+        let cut: String = text.chars().take(MAX_TEXT_CHARACTERS).collect();
+        return format!("{cut}\n… обрезано ({character_count} символов). Сузьте запрос: depth, limit, fields.");
+    }
+    text
+}
+
+fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
+    ensure_bridge()?;
+    if name == "figma_status" {
+        return Ok(vec![Block::Text(as_text(&client::ping()?, false))]);
+    }
+    let session = arguments.get("session").and_then(Value::as_str).map(String::from);
+    let timeout = arguments.get("timeout").and_then(Value::as_u64).unwrap_or(180);
+    let call = |operation: &str, operation_arguments: Value| client::call(session.as_deref(), operation, operation_arguments, timeout);
+    let text = |value: Value, compact: bool| Ok(vec![Block::Text(as_text(&value, compact))]);
+    match name {
+        "figma_call" => {
+            let operation = arguments.get("op").and_then(Value::as_str).ok_or("нужен op")?;
+            let operation_arguments = arguments.get("args").cloned().filter(|value| !value.is_null()).unwrap_or(json!({}));
+            text(call(operation, operation_arguments)?, operation == "spec")
+        }
+        "figma_batch" => text(call("batch", json!({"steps": arguments["steps"], "atomic": arguments.get("atomic"), "quiet": arguments.get("quiet")}))?, false),
+        "figma_export" => tools::export(arguments, &call),
+        "figma_components" => text(crate::design_system::list(arguments, &call)?, false),
+        "figma_build" => crate::build::build(arguments, &call),
+        "figma_selection" => text(call("selection", json!({}))?, false),
+        "figma_tokens" => tools::tokens(arguments, &|operation, operation_arguments| client::call(session.as_deref(), operation, operation_arguments, 120)),
+        "figma_assets" => text(tools::assets(arguments, &call)?, false),
+        "figma_compare" => tools::compare(arguments, &call),
+        _ => Err(format!("нет инструмента {name}")),
+    }
+}
+
+fn content(blocks: Vec<Block>) -> Value {
+    Value::Array(
+        blocks
+            .into_iter()
+            .map(|block| match block {
+                Block::Text(text) => json!({"type": "text", "text": text}),
+                Block::Image(data, mime) => json!({"type": "image", "data": data, "mimeType": mime}),
+            })
+            .collect(),
+    )
+}
+
+pub fn run() {
+    let stdout = Arc::new(Mutex::new(std::io::stdout()));
+    let write = {
+        let stdout = stdout.clone();
+        move |message: Value| {
+            let mut output = stdout.lock().unwrap();
+            let mut line = message.to_string();
+            line.push('\n');
+            let _ = output.write_all(line.as_bytes());
+            let _ = output.flush();
+        }
+    };
+    let stdin = std::io::stdin();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else { break };
+        if line.trim().is_empty() {
+            continue;
+        }
+        let msg: Value = match serde_json::from_str(&line) {
+            Ok(message) => message,
+            Err(_) => {
+                write(json!({"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "не JSON"}}));
+                continue;
+            }
+        };
+        let Some(id) = msg.get("id").cloned() else { continue }; // уведомления ответа не требуют
+        let method = msg.get("method").and_then(Value::as_str).unwrap_or("").to_string();
+        let params = msg.get("params").cloned().unwrap_or(Value::Null);
+        match method.as_str() {
+            "initialize" => write(json!({"jsonrpc": "2.0", "id": id, "result": {
+                "protocolVersion": params.get("protocolVersion").cloned().unwrap_or(json!("2025-06-18")),
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "cappy-bridge", "version": env!("CARGO_PKG_VERSION")}}})),
+            "ping" => write(json!({"jsonrpc": "2.0", "id": id, "result": {}})),
+            "tools/list" => write(json!({"jsonrpc": "2.0", "id": id, "result": {"tools": tool_list()}})),
+            "tools/call" => {
+                // каждый вызов — в своём потоке: долгий экспорт не держит остальные
+                let write = write.clone();
+                std::thread::spawn(move || {
+                    let name = params.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+                    let args = params.get("arguments").cloned().unwrap_or(json!({}));
+                    let result = match run_tool(&name, &args) {
+                        Ok(blocks) => json!({"content": content(blocks)}),
+                        // ошибка операции — это ответ для агента, а не сбой протокола
+                        Err(e) => json!({"isError": true, "content": [{"type": "text", "text": e}]}),
+                    };
+                    write(json!({"jsonrpc": "2.0", "id": id, "result": result}));
+                });
+            }
+            _ => write(json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32601, "message": format!("нет метода {method}")}})),
+        }
+    }
+}

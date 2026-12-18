@@ -1,0 +1,34 @@
+{
+  "name": "cappy-bridge",
+  "description": "Плагины Timur Ashurov для Claude Code.",
+  "owner": {
+    "name": "Timur Ashurov",
+    "url": "https://github.com/timurashurov12",
+    "email": "tima12.09.95@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "cappy-bridge",
+      "source": "./",
+      "description": "Макеты Figma → код 1 к 1: spec узла с токенами, выгрузка токенов в CSS, иконки и картинки пачкой, сверка вёрстки с макетом. Читает и правит любой открытый файл через локальный плагин Cappy Bridge.",
+      "author": {
+        "name": "Timur Ashurov",
+        "url": "https://github.com/timurashurov12",
+        "email": "tima12.09.95@gmail.com"
+      },
+      "homepage": "https://github.com/timurashurov12/cappy-bridge#readme",
+      "repository": "https://github.com/timurashurov12/cappy-bridge",
+      "category": "design",
+      "keywords": [
+        "figma",
+        "design",
+        "design-tokens",
+        "mcp",
+        "layout",
+        "pixel-perfect"
+      ],
+      "license": "MIT",
+      "displayName": "Cappy Bridge"
+    }
+  ]
+}
