@@ -34,6 +34,7 @@ One Rust binary `cappy` (`src/`) and a JavaScript Figma plugin (`plugin/`).
   MCP via JSON-RPC on stdin: `initialize` → `tools/list` → `tools/call figma_status`.
 - Commit and push straight to `main`.
 - Release: bump the version in `.claude-plugin/plugin.json` and `Cargo.toml`, then an annotated tag whose
-  text is the release notes (what's new, how it was checked): `git tag -a v1.1.0 -m "…" && git push origin v1.1.0`.
+  text is the release notes (what's new, how it was checked): `git tag -a v1.1.0 --cleanup=verbatim -F notes.md && git push origin v1.1.0`
+  (`--cleanup=verbatim` keeps `## ` headings — without it git drops lines starting with `#`).
   `.github/workflows/release.yml` builds all platforms.
 - Plans and known problems live in GitHub Issues. Update README.md when install, tools or API change.
