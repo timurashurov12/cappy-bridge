@@ -1,0 +1,11 @@
+{
+  "name": "figma-bridge",
+  "owner": { "name": "timurashurov12" },
+  "plugins": [
+    {
+      "name": "figma-bridge",
+      "source": "./",
+      "description": "Мост к открытому файлу Figma через локальный плагин Figma Bridge."
+    }
+  ]
+}
