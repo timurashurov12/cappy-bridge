@@ -1,0 +1,41 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Тесты
+        run: cargo test --locked
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Плагин Figma
+        run: node --check plugin/code.js
+      - name: Скрипты
+        run: shellcheck bin/launch.sh install.sh
+      - name: Протокол MCP
+        run: |
+          cargo build --locked
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            '{"jsonrpc":"2.0","id":3,"method":"prompts/get","params":{"name":"build","arguments":{"arguments":"id:1:2"}}}' \
+            '{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"cappy://skill"}}' \
+            | timeout 20 target/debug/cappy mcp > answers.jsonl
+          python3 - <<'PY'
+          import json
+          answers = {m["id"]: m for m in map(json.loads, open("answers.jsonl"))}
+          assert answers[1]["result"]["instructions"], "нет instructions"
+          assert len(answers[2]["result"]["tools"]) >= 10, "мало инструментов"
+          assert "id:1:2" in answers[3]["result"]["messages"][0]["content"]["text"]
+          assert "figma_build" in answers[4]["result"]["contents"][0]["text"]
+          print("MCP ok")
+          PY

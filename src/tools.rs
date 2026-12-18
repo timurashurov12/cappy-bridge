@@ -684,3 +684,73 @@ pub fn compare(arguments: &Value, call: PluginCall) -> Result<Vec<Block>, String
     info["legend"] = json!("картинка: макет | результат | отличия (красное). Координаты — в px макета от его левого верхнего угла.");
     Ok(vec![Block::Image(BASE64.encode(img::encode(&picture)), "image/png"), Block::Text(pretty(&info))])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_tokens() -> Value {
+        json!({
+            "collections": [
+                {"name": "Theme", "modes": ["Light", "Dark"], "variables": [
+                    {"name": "bg", "type": "COLOR", "values": {"Light": "#ffffff", "Dark": "#000000"}},
+                    {"name": "accent", "type": "COLOR", "values": {"Light": {"alias": "Brand::gold"}, "Dark": {"alias": "Brand::gold"}}}
+                ]},
+                {"name": "Radius", "modes": ["Value"], "variables": [
+                    {"name": "radius/md", "type": "FLOAT", "values": {"Value": 12}},
+                    {"name": "zero", "type": "FLOAT", "values": {"Value": 0}},
+                    {"name": "dim", "type": "FLOAT", "scopes": ["OPACITY"], "values": {"Value": 0.5}}
+                ]}
+            ],
+            "textStyles": [
+                {"name": "Text/H1", "font": "Inter", "style": "Bold", "weight": 700, "size": 28, "lineHeight": 34,
+                 "letterSpacing": "-2%", "vars": {"fontSize": "Type::h1"}}
+            ],
+            "effectStyles": [
+                {"name": "Elevation/Card", "effects": [{"type": "DROP_SHADOW", "x": 0, "y": 4, "blur": 12, "spread": 0, "color": "#00000014"}]}
+            ],
+            "paintStyles": []
+        })
+    }
+
+    #[test]
+    fn tokens_first_mode_goes_to_root_and_others_to_data_attribute() {
+        let css = tokens_to_css(&sample_tokens());
+        assert!(css.contains("  --theme-bg: #ffffff;"));
+        assert!(css.contains("[data-theme=\"dark\"] {\n  --theme-bg: #000000;"));
+        assert!(css.contains("  --theme-accent: var(--brand-gold);"));
+    }
+
+    #[test]
+    fn tokens_numbers_get_units_except_unitless_scopes() {
+        let css = tokens_to_css(&sample_tokens());
+        assert!(css.contains("  --radius-radius-md: 12px;"));
+        assert!(css.contains("  --radius-zero: 0;"));
+        assert!(css.contains("  --radius-dim: 0.5;"));
+    }
+
+    #[test]
+    fn tokens_text_styles_and_shadows() {
+        let css = tokens_to_css(&sample_tokens());
+        assert!(css.contains(".text-text-h1 {"));
+        assert!(css.contains("  font-size: var(--type-h1);"));
+        assert!(css.contains("  font-weight: 700;"));
+        assert!(css.contains("  line-height: 34px;"));
+        assert!(css.contains("  letter-spacing: -0.02em;"));
+        assert!(css.contains("  --shadow-elevation-card: 0px 4px 12px 0px #00000014;"));
+    }
+
+    #[test]
+    fn svg_key_ignores_figma_ids() {
+        let first = br#"<svg><clipPath id="clip0_1_2"><rect/></clipPath><g clip-path="url(#clip0_1_2)"/></svg>"#;
+        let second = br#"<svg><clipPath id="clip0_9_9"><rect/></clipPath><g clip-path="url(#clip0_9_9)"/></svg>"#;
+        assert_eq!(svg_comparison_key(first), svg_comparison_key(second));
+    }
+
+    #[test]
+    fn asset_names_are_latin_from_component() {
+        assert_eq!(asset_base_name(&json!({"name": "Vector", "component": "Иконки / Сердце"})), "ikonki-serdtse");
+        assert_eq!(asset_base_name(&json!({"name": "Знак App Store"})), "znak-app-store");
+        assert_eq!(asset_base_name(&json!({"name": "///"})), "asset");
+    }
+}

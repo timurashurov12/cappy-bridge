@@ -314,3 +314,52 @@ pub fn run() {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_command_becomes_a_prompt() {
+        let list = prompt_list();
+        let names: Vec<&str> = list["prompts"].as_array().unwrap().iter().map(|prompt| prompt["name"].as_str().unwrap()).collect();
+        assert_eq!(names, ["build", "compare", "tokens", "spec"]);
+        for prompt in list["prompts"].as_array().unwrap() {
+            assert!(!prompt["description"].as_str().unwrap().is_empty(), "{prompt}");
+        }
+    }
+
+    #[test]
+    fn prompt_substitutes_arguments() {
+        let result = prompt_get(&json!({"name": "compare", "arguments": {"arguments": "id:1:2 http://localhost:3000"}})).unwrap();
+        let text = result["messages"][0]["content"]["text"].as_str().unwrap();
+        assert!(text.contains("id:1:2 http://localhost:3000"));
+        assert!(!text.contains("$ARGUMENTS"));
+        assert!(prompt_get(&json!({"name": "nope"})).is_err());
+    }
+
+    #[test]
+    fn skill_is_a_resource() {
+        let result = resource_read(&json!({"uri": "cappy://skill"})).unwrap();
+        assert!(result["contents"][0]["text"].as_str().unwrap().contains("figma_build"));
+        assert!(resource_read(&json!({"uri": "cappy://other"})).is_err());
+    }
+
+    #[test]
+    fn every_tool_has_a_schema_and_a_handler() {
+        let tools = tool_list();
+        for tool in tools.as_array().unwrap() {
+            let name = tool["name"].as_str().unwrap();
+            assert_eq!(tool["inputSchema"]["type"], "object", "{name}");
+            // Без моста каждый известный инструмент упадёт на подключении, а не на «нет инструмента».
+            let source = include_str!("mcp.rs");
+            assert!(source.contains(&format!("\"{name}\" =>")) || name == "figma_status", "{name} без обработчика");
+        }
+    }
+
+    #[test]
+    fn long_text_is_cut() {
+        let long = json!("x".repeat(MAX_TEXT_CHARACTERS + 10));
+        assert!(as_text(&long, true).contains("обрезано"));
+    }
+}

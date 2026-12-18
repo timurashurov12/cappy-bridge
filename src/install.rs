@@ -352,3 +352,71 @@ pub fn copy_key() -> Result<Value, String> {
         crate::token::token_file().display()
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temporary_directory(name: &str) -> PathBuf {
+        let directory = std::env::temp_dir().join(format!("cappy-test-{name}-{}", crate::token::new_id()));
+        fs::create_dir_all(&directory).unwrap();
+        directory
+    }
+
+    fn application(directory: &Path, file: &str, format: Format) -> Application {
+        Application { id: "test", title: "Test", directory: directory.to_path_buf(), config: directory.join(file), format }
+    }
+
+    #[test]
+    fn json_config_keeps_other_servers_and_settings() {
+        let directory = temporary_directory("json");
+        let app = application(&directory, "config.json", Format::Json { key: "mcpServers", typed: false });
+        fs::write(&app.config, r#"{"mcpServers":{"other":{"command":"x"}},"theme":"dark"}"#).unwrap();
+        add_to(&app, Path::new("/opt/cappy")).unwrap();
+        add_to(&app, Path::new("/opt/cappy")).unwrap();
+        let config = read_json(&app.config).unwrap();
+        assert_eq!(config["theme"], "dark");
+        assert_eq!(config["mcpServers"]["other"]["command"], "x");
+        assert_eq!(config["mcpServers"]["cappy-bridge"], json!({"command": "/opt/cappy", "args": ["mcp"]}));
+        assert!(is_connected(&app));
+        assert!(remove_from(&app).unwrap());
+        assert!(!is_connected(&app));
+        assert_eq!(read_json(&app.config).unwrap()["mcpServers"]["other"]["command"], "x");
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn vscode_config_has_type() {
+        let directory = temporary_directory("vscode");
+        let app = application(&directory, "mcp.json", Format::Json { key: "servers", typed: true });
+        add_to(&app, Path::new("/opt/cappy")).unwrap();
+        assert_eq!(read_json(&app.config).unwrap()["servers"]["cappy-bridge"]["type"], "stdio");
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn config_with_comments_is_not_touched() {
+        let directory = temporary_directory("jsonc");
+        let app = application(&directory, "settings.json", Format::Json { key: "mcpServers", typed: false });
+        let original = "{\n  // comment\n  \"theme\": \"dark\"\n}\n";
+        fs::write(&app.config, original).unwrap();
+        assert!(add_to(&app, Path::new("/opt/cappy")).is_err());
+        assert_eq!(fs::read_to_string(&app.config).unwrap(), original);
+        let _ = fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn codex_toml_block_is_added_once_and_removed_cleanly() {
+        let directory = temporary_directory("codex");
+        let app = application(&directory, "config.toml", Format::CodexToml);
+        fs::write(&app.config, "model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"y\"\n").unwrap();
+        add_to(&app, Path::new("/opt/cappy")).unwrap();
+        add_to(&app, Path::new("/opt/cappy")).unwrap();
+        let text = fs::read_to_string(&app.config).unwrap();
+        assert_eq!(text.matches("[mcp_servers.cappy-bridge]").count(), 1);
+        assert!(text.contains("command = \"/opt/cappy\""));
+        assert!(remove_from(&app).unwrap());
+        assert_eq!(fs::read_to_string(&app.config).unwrap(), "model = \"o3\"\n\n[mcp_servers.other]\ncommand = \"y\"\n");
+        let _ = fs::remove_dir_all(directory);
+    }
+}

@@ -75,3 +75,31 @@ pub fn array_field<'a>(value: &'a Value, key: &str) -> &'a [Value] {
 pub fn pretty_two_spaces(value: &Value) -> String {
     serde_json::to_string_pretty(value).unwrap_or_default()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn slug_splits_camel_case_and_keeps_cyrillic() {
+        assert_eq!(slug("textPrimary"), "text-primary");
+        assert_eq!(slug("Club App Light"), "club-app-light");
+        assert_eq!(slug("Тема / Тёмная"), "тема-тёмная");
+        assert_eq!(slug("  --radius/md--  "), "radius-md");
+    }
+
+    #[test]
+    fn css_variable_joins_collection_and_name() {
+        assert_eq!(css_variable("Brand::brand/gold"), "--brand-brand-gold");
+        assert_eq!(css_variable("accent"), "--accent");
+    }
+
+    #[test]
+    fn value_to_text_has_no_quotes() {
+        assert_eq!(value_to_text(&json!("Inter")), "Inter");
+        assert_eq!(value_to_text(&json!(12.0)), "12");
+        assert_eq!(value_to_text(&json!(0.5)), "0.5");
+        assert_eq!(value_to_text(&json!(true)), "true");
+    }
+}

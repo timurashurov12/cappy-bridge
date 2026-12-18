@@ -604,3 +604,75 @@ pub fn build(arguments: &Value, call: PluginCall) -> Result<Vec<Block>, String> 
     blocks.push(Block::Text(pretty(&info)));
     Ok(blocks)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn translate(tree: Value) -> Result<(Value, Translator<'static>), String> {
+        let mut translator =
+            Translator { bindings: Vec::new(), extra_steps: Vec::new(), instance_texts: Vec::new(), node_count: 0, design_system: None };
+        let spec = translator.translate(&tree, false)?;
+        Ok((spec, translator))
+    }
+
+    #[test]
+    fn layout_and_sizing() {
+        let (spec, _) = translate(json!({
+            "name": "Screen", "width": 390, "layout": "column", "gap": 12, "padding": [16, 24], "align": "between",
+            "children": [{"text": "Hi", "width": "fill"}, {"layout": "row"}]
+        }))
+        .unwrap();
+        assert_eq!(spec["type"], "FRAME");
+        assert_eq!(spec["props"]["layoutMode"], "VERTICAL");
+        assert_eq!(spec["props"]["itemSpacing"], 12);
+        assert_eq!(spec["props"]["paddingTop"], 16);
+        assert_eq!(spec["props"]["paddingRight"], 24);
+        assert_eq!(spec["props"]["primaryAxisAlignItems"], "SPACE_BETWEEN");
+        assert_eq!(spec["props"]["fills"], json!([]));
+        assert_eq!(spec["resize"], json!([390.0, 100.0]));
+        assert_eq!(spec["after"]["layoutSizingHorizontal"], "FIXED");
+        assert_eq!(spec["after"]["layoutSizingVertical"], "HUG");
+        let text = &spec["children"][0];
+        assert_eq!(text["type"], "TEXT");
+        assert_eq!(text["props"]["characters"], "Hi");
+        assert_eq!(text["props"]["fontName"], json!({"$font": ["Inter", "Regular"]}));
+        assert_eq!(text["after"]["layoutSizingHorizontal"], "FILL");
+        assert_eq!(spec["children"][1]["after"]["layoutSizingHorizontal"], "HUG");
+    }
+
+    #[test]
+    fn colors_and_numbers_bind_to_variables() {
+        let (spec, translator) = translate(json!({
+            "layout": "row", "fill": "Brand::gold", "radius": "Radius::md", "gap": "Space::s",
+            "children": [{"text": "A", "color": "#FFFFFF", "weight": 600}]
+        }))
+        .unwrap();
+        assert_eq!(spec["props"]["fills"], json!([{"$paint": {"color": "#000000", "var": "Brand::gold"}}]));
+        assert_eq!(spec["children"][0]["props"]["fills"], json!([{"$paint": {"color": "#FFFFFF"}}]));
+        assert_eq!(spec["children"][0]["props"]["fontName"], json!({"$font": ["Inter", "Semi Bold"]}));
+        let fields: Vec<&str> = translator.bindings.iter().map(|(_, field, _)| field.as_str()).collect();
+        assert!(fields.contains(&"itemSpacing"));
+        assert_eq!(fields.iter().filter(|field| field.ends_with("Radius")).count(), 4);
+    }
+
+    #[test]
+    fn unnamed_frame_is_named_after_its_text() {
+        let (spec, _) = translate(json!({"layout": "row", "children": [{"text": "Войти"}]})).unwrap();
+        assert_eq!(spec["name"], "Войти");
+    }
+
+    #[test]
+    fn mistakes_are_reported() {
+        assert!(translate(json!({"children": [{"text": "x", "width": "fill"}]})).err().unwrap().contains("fill"));
+        assert!(translate(json!({"type": "star"})).err().unwrap().contains("star"));
+        assert!(translate(json!({"text": "x", "children": [{}]})).err().unwrap().contains("frame"));
+        assert!(translate(json!({"component": "Button"})).err().unwrap().contains("дизайн-система"));
+    }
+
+    #[test]
+    fn design_system_is_loaded_only_when_used() {
+        assert!(!uses_design_system(&json!({"children": [{"text": "a"}]})));
+        assert!(uses_design_system(&json!({"children": [{"children": [{"text": "a", "style": "Text/H1"}]}]})));
+    }
+}

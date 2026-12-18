@@ -316,7 +316,7 @@ impl Component {
 pub fn list(arguments: &Value, call: PluginCall) -> Result<Value, String> {
     let system = load(call)?;
     let query = arguments.get("query").and_then(Value::as_str).map(str::to_lowercase);
-    let matches = |name: &str| query.as_ref().map_or(true, |query| name.to_lowercase().contains(query));
+    let matches = |name: &str| query.as_ref().is_none_or(|query| name.to_lowercase().contains(query));
     let components: Vec<Value> =
         system.components.iter().filter(|component| matches(&component.name)).map(Component::describe).collect();
     let style_list = |list: &[Style]| -> Vec<Value> {
@@ -341,4 +341,66 @@ pub fn list(arguments: &Value, call: PluginCall) -> Result<Value, String> {
         "effectStyles": style_list(&system.effect_styles),
         "hint": "в figma_build: {\"component\": \"Имя\", \"variant\": {…}, \"properties\": {…}}, у текста \"style\": \"Имя стиля\", у рамки \"fillStyle\" / \"effectStyle\"",
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn button() -> Component {
+        let definitions = json!({
+            "Kind": {"type": "VARIANT", "defaultValue": "Primary", "variantOptions": ["Primary", "Text"]},
+            "State": {"type": "VARIANT", "defaultValue": "Default", "variantOptions": ["Default", "Disabled"]},
+            "Label#12:3": {"type": "TEXT", "defaultValue": "Continue"},
+            "Icon#4:5": {"type": "BOOLEAN", "defaultValue": false}
+        });
+        let variant = |id: &str, kind: &str, state: &str| Variant {
+            id: id.into(),
+            values: [("Kind".to_string(), kind.to_string()), ("State".to_string(), state.to_string())].into_iter().collect(),
+        };
+        Component {
+            name: "Button".into(),
+            id: "1:1".into(),
+            description: String::new(),
+            variants: vec![variant("1:2", "Primary", "Default"), variant("1:3", "Primary", "Disabled"), variant("1:4", "Text", "Default")],
+            properties: properties_from(&definitions),
+        }
+    }
+
+    fn values(value: Value) -> Map<String, Value> {
+        value.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn variant_uses_defaults_for_missing_values() {
+        let component = button();
+        assert_eq!(component.variant_id(&values(json!({}))).unwrap(), "1:2");
+        assert_eq!(component.variant_id(&values(json!({"State": "Disabled"}))).unwrap(), "1:3");
+        assert_eq!(component.variant_id(&values(json!({"Kind": "Text"}))).unwrap(), "1:4");
+    }
+
+    #[test]
+    fn variant_errors_list_the_options() {
+        let component = button();
+        assert!(component.variant_id(&values(json!({"Kind": "Ghost"}))).err().unwrap().contains("Primary, Text"));
+        assert!(component.variant_id(&values(json!({"Size": "L"}))).err().unwrap().contains("Kind"));
+        assert!(component.variant_id(&values(json!({"Kind": "Text", "State": "Disabled"}))).err().unwrap().contains("сочетания"));
+    }
+
+    #[test]
+    fn properties_use_full_figma_keys() {
+        let component = button();
+        let result = component.property_values(&values(json!({"Label": "Sign in", "Icon": true}))).unwrap();
+        assert_eq!(result.get("Label#12:3"), Some(&json!("Sign in")));
+        assert_eq!(result.get("Icon#4:5"), Some(&json!(true)));
+        assert!(component.property_values(&values(json!({"Kind": "Text"}))).is_err());
+    }
+
+    #[test]
+    fn component_lookup_by_name_or_id_with_hints() {
+        let system = DesignSystem { components: vec![button()], ..Default::default() };
+        assert_eq!(system.component("Button").unwrap().id, "1:1");
+        assert_eq!(system.component("id:1:1").unwrap().name, "Button");
+        assert!(system.component("butt").err().unwrap().contains("Button"));
+    }
 }
