@@ -1,48 +1,38 @@
 # CLAUDE.md — Cappy Bridge
 
-Универсальный мост к открытому файлу Figma и плагин Claude Code поверх него. Обзор — в README.md.
+A universal bridge to the file open in Figma, plus a Claude Code plugin on top of it. Overview: README.md.
 
-## Ведение документов
+## Layout
 
-- Что сделано — в описании релиза на GitHub. Релиз: поднять версию в `.claude-plugin/plugin.json`
-  и `Cargo.toml`, затем аннотированный тег, его текст — описание релиза (что нового, как проверено):
-  `git tag -a v1.1.0 -m "…" && git push origin v1.1.0`. Сборка под все системы — `.github/workflows/release.yml`.
-- Планы и найденные проблемы — в GitHub Issues.
-- README.md обновлять, когда меняются установка, инструменты или API.
+One Rust binary `cappy` (`src/`) and a JavaScript Figma plugin (`plugin/`).
 
-## Устройство
+- `src/server.rs` — server on `127.0.0.1:8788`; knows nothing about Figma, passes JSON between agent and plugin.
+- `src/mcp.rs` — MCP server (`cappy mcp`), tool schemas and dispatch.
+- `src/tools.rs` — export, tokens, assets, compare; `src/build.rs` — figma_build;
+  `src/design_system.rs` — components and styles by name.
+- `src/client.rs` — HTTP client; `src/token.rs` — key; `src/main.rs` — CLI.
+- `bin/launch.sh` — started by the plugin: finds, downloads (Releases) or builds `cappy`.
+- `plugin/code.js` — operations (`OPS`) and $-wrappers; the list is in the file header.
+- `skills/cappy-bridge/SKILL.md` — how Claude uses the bridge (kept in English to save tokens).
 
-Мост — один исполняемый файл `cappy` на Rust (`src/`), плагин Figma — JavaScript (`plugin/`).
+## Rules
 
-- `src/server.rs` — сервер на `127.0.0.1:8788`. Ничего не знает про Figma: передаёт JSON между
-  агентом и плагином.
-- `src/mcp.rs` — MCP-сервер (`cappy mcp`); `src/tools.rs` — export, tokens, assets, compare.
-- `src/client.rs` — HTTP-клиент; `src/token.rs` — ключ; `src/main.rs` — команды консоли.
-- `bin/launch.sh` — запуск из плагина Claude Code: находит или собирает `cappy`.
-- `plugin/code.js` — операции (`OPS`) и $-обёртки. Список операций и форматов — в шапке файла.
-- `skills/cappy-bridge/SKILL.md` — как Claude пользуется мостом.
+- Universal: no project-specific logic (particular files, design systems, projects) in `src/` or `plugin/`.
+- Full variable names, no abbreviations; a short `e` is fine for errors only.
+- Rust: small well-known crates are fine (see `Cargo.toml`); add new ones only when needed.
+- New plugin operation = `OPS` in `plugin/code.js` + its header + SKILL.md + the `enum` in `src/mcp.rs` if needed.
+- `cappy mcp` owns stdout for the MCP protocol: log to stderr only.
+- The bridge key is `~/.cappy-bridge/token`. It is a secret: never print it.
+- User-facing text (errors, plugin UI, README) is in Russian.
 
-## Правила
+## Workflow
 
-- Rust: небольшие проверенные библиотеки можно (список в `Cargo.toml`); новые — только по делу.
-- Имена переменных полные, без сокращений; короткое `e` — только у ошибок.
-- Мост универсальный: никакой проектной логики (конкретных файлов, дизайн-систем, проектов) в `src/` и `plugin/`.
-  Проектные вещи живут у проекта и вызывают операции моста.
-- Новая операция плагина = правка `OPS` в `plugin/code.js` + шапка файла + SKILL.md +
-  при необходимости `enum` в `src/mcp.rs`.
-- В `cappy mcp` stdout занят протоколом MCP: логи только в stderr.
-- Ключ моста — `~/.cappy-bridge/token` (`src/token.rs`). Секрет: не печатать в ответах.
-- Мост запускает MCP-сервер (`cappy mcp`) внутри своего процесса. После правки `src/` —
-  `cargo build --release`, `cp target/release/cappy bin/` и перезапуск сессии Claude Code.
-
-## Проверка
-
-```bash
-curl -s 127.0.0.1:8788/ping            # мост и подключённые файлы
-cargo build --release                  # сборка
-target/release/cappy hello             # операция в открытом файле
-claude plugin validate .               # манифест плагина
-```
-
-MCP-сервер проверяется прогоном JSON-RPC через stdin:
-`initialize` → `tools/list` → `tools/call figma_status`.
+- After changing `src/`: `cargo build --release && cp target/release/cappy bin/`, restart the Claude Code session.
+- After changing `plugin/`: the user reruns the plugin in Figma.
+- Check: `curl -s 127.0.0.1:8788/ping`, `target/release/cappy hello`, `claude plugin validate .`;
+  MCP via JSON-RPC on stdin: `initialize` → `tools/list` → `tools/call figma_status`.
+- Commit and push straight to `main`.
+- Release: bump the version in `.claude-plugin/plugin.json` and `Cargo.toml`, then an annotated tag whose
+  text is the release notes (what's new, how it was checked): `git tag -a v1.1.0 -m "…" && git push origin v1.1.0`.
+  `.github/workflows/release.yml` builds all platforms.
+- Plans and known problems live in GitHub Issues. Update README.md when install, tools or API change.
