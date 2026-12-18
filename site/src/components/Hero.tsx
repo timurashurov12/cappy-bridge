@@ -1,23 +1,92 @@
-import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capybara, Icon, PeekingCapybara, isStatic } from "./shared";
-import { language, switchLanguage, text } from "../texts";
+import { language, switchLanguage, text, type Language } from "../texts";
+
+/** Флаги рисуем сами: эмодзи-флаги Windows не показывает. */
+function Flag({ option }: { option: Language }) {
+  return option === "ru" ? (
+    <svg width="20" height="14" viewBox="0 0 3 2" aria-hidden="true" className="shrink-0 rounded-[2px]">
+      <rect width="3" height="2" fill="#fff" />
+      <rect y="0.667" width="3" height="0.667" fill="#0039A6" />
+      <rect y="1.333" width="3" height="0.667" fill="#D52B1E" />
+    </svg>
+  ) : (
+    <svg width="20" height="14" viewBox="0 0 60 30" aria-hidden="true" className="shrink-0 rounded-[2px]" preserveAspectRatio="none">
+      <clipPath id="flag-union">
+        <path d="M0,0 v30 h60 v-30 z" />
+      </clipPath>
+      <g clipPath="url(#flag-union)">
+        <path d="M0,0 v30 h60 v-30 z" fill="#012169" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#C8102E" strokeWidth="2" />
+        <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+        <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
+      </g>
+    </svg>
+  );
+}
+
+const languageNames: Record<Language, string> = { ru: "Русский", en: "English" };
 
 function LanguageSwitch() {
+  const [open, setOpen] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !container.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
   return (
-    <div className="flex overflow-hidden rounded-[10px] border border-line">
-      {(["ru", "en"] as const).map((option) => (
-        <button
-          key={option}
-          type="button"
-          onClick={() => option !== language && switchLanguage(option)}
-          className={`cursor-pointer border-0 px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] transition-colors ${
-            option === language ? "bg-[#3A2D20] text-light" : "bg-transparent text-muted-light hover:text-light"
-          }`}
-        >
-          {option}
-        </button>
-      ))}
+    <div ref={container} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={languageNames[language]}
+        onClick={() => setOpen((value) => !value)}
+        className="flex h-full cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-transparent px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] text-light transition-colors hover:border-muted"
+      >
+        <Flag option={language} />
+        {language}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            role="listbox"
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.15 }}
+            className="absolute right-0 top-[calc(100%+8px)] z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-line bg-panel p-1 shadow-[0_16px_40px_#00000080]"
+          >
+            {(["ru", "en"] as const).map((option) => (
+              <li key={option} role="option" aria-selected={option === language}>
+                <button
+                  type="button"
+                  onClick={() => (option === language ? setOpen(false) : switchLanguage(option))}
+                  className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-0 px-3 py-[9px] text-left font-sans text-[14px] font-medium leading-[1.21] transition-colors ${
+                    option === language ? "bg-[#3A2D20] text-light" : "bg-transparent text-muted-light hover:bg-panel-2 hover:text-light"
+                  }`}
+                >
+                  <Flag option={option} />
+                  {languageNames[option]}
+                </button>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
