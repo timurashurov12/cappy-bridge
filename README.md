@@ -92,6 +92,10 @@
      ```bash
      curl -fsSL https://raw.githubusercontent.com/timurashurov12/cappy-bridge/main/install.sh | sh -s -- cursor
      ```
+   - **Windows** (PowerShell; для Claude Code — `claude-code`, без Git Bash):
+     ```powershell
+     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/timurashurov12/cappy-bridge/main/install.ps1))) claude-code
+     ```
      Если `cappy` сообщит, что файл настроек с комментариями, — впиши мост вручную по
      `~/.cappy-bridge/bin/cappy install --print`.
 2. Плагин для Figma: `git clone https://github.com/timurashurov12/cappy-bridge.git` в папку,
@@ -114,7 +118,7 @@ Windsurf, VS Code, Gemini CLI, Codex CLI.
 
 ```bash
 cappy install            # какие приложения есть и где мост уже подключён
-cappy install cursor     # или claude-desktop, windsurf, vscode, gemini, codex, all
+cappy install cursor     # или claude-code, claude-desktop, windsurf, vscode, gemini, codex, all
 ```
 
 3. Ключ для плагина Figma — `cappy key --copy`, дальше как в шаге 3 быстрого старта.

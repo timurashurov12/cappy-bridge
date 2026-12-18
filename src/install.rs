@@ -14,6 +14,8 @@ enum Format {
     Json { key: &'static str, typed: bool },
     /// TOML Codex: таблица [mcp_servers.<имя>].
     CodexToml,
+    /// Claude Code — через его консоль `claude mcp`: так работает и на Windows без sh.
+    ClaudeCodeCli,
 }
 
 struct Application {
@@ -48,6 +50,13 @@ fn applications() -> Vec<Application> {
     let support = application_support();
     let json = |key, typed| Format::Json { key, typed };
     vec![
+        Application {
+            id: "claude-code",
+            title: "Claude Code",
+            directory: home.join(".claude"),
+            config: home.join(".claude.json"),
+            format: Format::ClaudeCodeCli,
+        },
         Application {
             id: "claude-desktop",
             title: "Claude Desktop",
@@ -171,8 +180,33 @@ fn without_codex_block(text: &str) -> (String, bool) {
     (text, found)
 }
 
+/// Запустить `claude mcp …`; на Windows claude — это claude.cmd или claude.exe.
+fn claude_cli(arguments: &[&str]) -> Result<bool, String> {
+    let program = if cfg!(windows) { "cmd" } else { "claude" };
+    let mut command = std::process::Command::new(program);
+    if cfg!(windows) {
+        command.args(["/C", "claude"]);
+    }
+    command
+        .args(arguments)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map(|status| status.success())
+        .map_err(|e| format!("не нашёл консоль claude: {e}"))
+}
+
 fn add_to(application: &Application, binary: &Path) -> Result<(), String> {
     match application.format {
+        Format::ClaudeCodeCli => {
+            let _ = claude_cli(&["mcp", "remove", "--scope", "user", SERVER_NAME]);
+            let server = json!({"type": "stdio", "command": binary.display().to_string(), "args": ["mcp"]}).to_string();
+            if claude_cli(&["mcp", "add-json", "--scope", "user", SERVER_NAME, &server])? {
+                Ok(())
+            } else {
+                Err("claude mcp add-json не сработал".into())
+            }
+        }
         Format::Json { key, typed } => {
             let mut config = read_json(&application.config)?;
             let root = config.as_object_mut().ok_or("настройки — не объект JSON")?;
@@ -197,7 +231,7 @@ fn add_to(application: &Application, binary: &Path) -> Result<(), String> {
 }
 
 fn remove_from(application: &Application) -> Result<bool, String> {
-    if !application.config.exists() {
+    if !matches!(application.format, Format::ClaudeCodeCli) && !application.config.exists() {
         return Ok(false);
     }
     match application.format {
@@ -221,11 +255,16 @@ fn remove_from(application: &Application) -> Result<bool, String> {
             }
             Ok(found)
         }
+        Format::ClaudeCodeCli => claude_cli(&["mcp", "remove", "--scope", "user", SERVER_NAME]),
     }
 }
 
 fn is_connected(application: &Application) -> bool {
     match application.format {
+        Format::ClaudeCodeCli => read_json(&application.config)
+            .ok()
+            .and_then(|config| config.pointer(&format!("/mcpServers/{SERVER_NAME}")).cloned())
+            .is_some(),
         Format::Json { key, .. } => read_json(&application.config)
             .ok()
             .and_then(|config| config.get(key).and_then(|servers| servers.get(SERVER_NAME)).cloned())
@@ -252,7 +291,7 @@ fn status() -> Value {
     json!({
         "apps": list,
         "usage": "cappy install <app…> | cappy install all | cappy uninstall <app…> | cappy install --print | cappy install --self (только скопировать cappy в ~/.cappy-bridge/bin)",
-        "claude-code": "в Claude Code мост ставится плагином: /plugin marketplace add timurashurov12/cappy-bridge",
+        "claude-code": "в Claude Code удобнее плагином: /plugin marketplace add timurashurov12/cappy-bridge; claude-code здесь — сервер без плагина (например, на Windows без sh)",
     })
 }
 

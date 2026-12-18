@@ -115,6 +115,11 @@ by id from the map, or rebuild. Draw from scratch only what the file does not ha
 - **figma_compare** `{target, image? | url?, width?, height?, scale?, threshold?, background?}` —
   a "design | result | differences" picture and a list of differing regions, each with its design node.
   `url` — a page with only this block on it; Chrome takes a headless screenshot at the node's size.
+  Several at once, one call, a summary per case and one stacked picture:
+  `widths: [390, 768, {width: 1440, target: "id:5:6"}]` — responsive: the page at each width against the design
+  of that width; `variants: true` with `target` a COMPONENT_SET and a template in `url`/`image`
+  (`{Kind}` = that variant's value, `{variant}` = all values hyphenated) — every variant;
+  `cases: [{target, url|image, width?, label?}]` — anything else (light/dark, states). Fields missing in a case come from the top level.
 
 ## Building a layout 1:1
 

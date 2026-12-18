@@ -511,7 +511,8 @@ fn hex_to_rgb(hex: &str) -> [u8; 3] {
     [channel(0), channel(2), channel(4)]
 }
 
-pub fn compare(arguments: &Value, call: PluginCall) -> Result<Vec<Block>, String> {
+/// Одна сверка: картинка «макет | результат | отличия» и сводка.
+fn compare_one(arguments: &Value, call: PluginCall) -> Result<(Image, Value), String> {
     let target = string_field(arguments, "target");
     let node = call(
         "get",
@@ -682,7 +683,163 @@ pub fn compare(arguments: &Value, call: PluginCall) -> Result<Vec<Block>, String
     info["diffPercent"] = json!(round(differing_total as f64 / (width * height).max(1) as f64 * 1000.0) / 10.0);
     info["regions"] = Value::Array(region_list);
     info["legend"] = json!("картинка: макет | результат | отличия (красное). Координаты — в px макета от его левого верхнего угла.");
-    Ok(vec![Block::Image(BASE64.encode(img::encode(&picture)), "image/png"), Block::Text(pretty(&info))])
+    Ok((picture, info))
+}
+
+/// Подставить в шаблон {Свойство} и {variant}: url страницы или путь к скриншоту варианта.
+fn fill_template(template: &str, values: &Map<String, Value>, variant_slug: &str) -> String {
+    let mut text = template.replace("{variant}", variant_slug);
+    for (key, value) in values {
+        text = text.replace(&format!("{{{key}}}"), &value_to_text(value));
+    }
+    text
+}
+
+/// Варианты набора компонентов — каждый своей сверкой. Результат каждого варианта:
+/// url или image с {Свойство}/{variant} в шаблоне.
+fn variant_cases(arguments: &Value, call: PluginCall) -> Result<Vec<(String, Value)>, String> {
+    let target = string_field(arguments, "target");
+    let found = call(
+        "find",
+        json!({"scope": target, "types": ["COMPONENT"], "fields": ["variantProperties"], "limit": 500}),
+    )?;
+    let variants = array_field(&found, "nodes");
+    if variants.is_empty() {
+        return Err(format!("в {target} нет вариантов: нужен набор компонентов (COMPONENT_SET)"));
+    }
+    let has_template = ["url", "image"]
+        .iter()
+        .any(|key| arguments.get(*key).and_then(Value::as_str).is_some_and(|text| text.contains('{')));
+    if !has_template {
+        return Err("для variants в url или image нужен шаблон: {variant} или {Свойство}, например http://localhost:3000/button?kind={Kind}&state={State}".into());
+    }
+    let mut cases = Vec::new();
+    for variant in variants {
+        let values = variant.get("variantProperties").and_then(Value::as_object).cloned().unwrap_or_default();
+        let variant_slug = slug(&values.values().map(value_to_text).collect::<Vec<_>>().join(" "));
+        let mut case = arguments.clone();
+        case["target"] = json!(format!("id:{}", string_field(variant, "id")));
+        for key in ["url", "image"] {
+            if let Some(template) = arguments.get(key).and_then(Value::as_str) {
+                case[key] = json!(fill_template(template, &values, &variant_slug));
+            }
+        }
+        cases.push((string_field(variant, "name").to_string(), case));
+    }
+    Ok(cases)
+}
+
+/// Сверки разом: cases (свои target/url/image/width у каждой), variants (все варианты набора
+/// компонентов) или widths (макет каждой ширины против страницы в окне той же ширины).
+fn compare_cases(arguments: &Value, call: PluginCall) -> Result<Option<Vec<(String, Value)>>, String> {
+    let mut base = arguments.clone();
+    if let Some(object) = base.as_object_mut() {
+        for key in ["cases", "variants", "widths"] {
+            object.remove(key);
+        }
+    }
+    let merged = |extra: &Value| {
+        let mut case = base.clone();
+        if let (Some(case_object), Some(extra_object)) = (case.as_object_mut(), extra.as_object()) {
+            for (key, value) in extra_object {
+                case_object.insert(key.clone(), value.clone());
+            }
+        }
+        case
+    };
+    if let Some(cases) = arguments.get("cases").and_then(Value::as_array) {
+        return Ok(Some(
+            cases
+                .iter()
+                .enumerate()
+                .map(|(index, case)| {
+                    let label = case.get("label").and_then(Value::as_str).map(String::from).unwrap_or_else(|| format!("{}", index + 1));
+                    (label, merged(case))
+                })
+                .collect(),
+        ));
+    }
+    if arguments.get("variants") == Some(&Value::Bool(true)) {
+        return variant_cases(&base, call).map(Some);
+    }
+    if let Some(widths) = arguments.get("widths").and_then(Value::as_array) {
+        let mut cases = Vec::new();
+        for item in widths {
+            let extra = match item {
+                Value::Number(width) => json!({"width": width}),
+                Value::Object(_) => item.clone(),
+                _ => return Err("widths: числа или {width, target}".into()),
+            };
+            let width = extra.get("width").and_then(Value::as_f64).ok_or("widths: у каждого элемента нужна width")?;
+            cases.push((format!("{width}px"), merged(&extra)));
+        }
+        return Ok(Some(cases));
+    }
+    Ok(None)
+}
+
+pub fn compare(arguments: &Value, call: PluginCall) -> Result<Vec<Block>, String> {
+    let Some(cases) = compare_cases(arguments, call)? else {
+        let (picture, info) = compare_one(arguments, call)?;
+        return Ok(vec![Block::Image(BASE64.encode(img::encode(&picture)), "image/png"), Block::Text(pretty(&info))]);
+    };
+    if cases.is_empty() {
+        return Err("нечего сверять: список пуст".into());
+    }
+    let mut pictures = Vec::new();
+    let mut summary = Vec::new();
+    for (label, case) in &cases {
+        match compare_one(case, call) {
+            Ok((picture, mut info)) => {
+                if let Some(regions) = info.get_mut("regions").and_then(Value::as_array_mut) {
+                    regions.truncate(5);
+                }
+                info["label"] = json!(label);
+                pictures.push(picture);
+                summary.push(info);
+            }
+            Err(e) => summary.push(json!({"label": label, "error": e})),
+        }
+    }
+    let worst = summary
+        .iter()
+        .filter_map(|info| info.get("diffPercent").and_then(Value::as_f64))
+        .fold(0.0, f64::max);
+    let mut blocks = Vec::new();
+    if !pictures.is_empty() {
+        blocks.push(Block::Image(BASE64.encode(img::encode(&stack_vertically(&pictures))), "image/png"));
+    }
+    blocks.push(Block::Text(pretty(&json!({
+        "cases": summary,
+        "worstDiffPercent": worst,
+        "legend": "картинки сверху вниз — в порядке cases: макет | результат | отличия. У каждого случая — 5 самых крупных областей; подробнее — отдельный figma_compare.",
+    }))));
+    Ok(blocks)
+}
+
+/// Картинки друг под другом, по ширине самой широкой; итог не шире 2400 и не выше 8000 px.
+fn stack_vertically(pictures: &[Image]) -> Image {
+    let gap = 24;
+    let width = pictures.iter().map(|picture| picture.width).max().unwrap_or(1);
+    let height = pictures.iter().map(|picture| picture.height).sum::<usize>() + gap * pictures.len().saturating_sub(1);
+    let mut stacked = Image { width, height, pixels: vec![255u8; width * height * 4] };
+    let mut top = 0;
+    for picture in pictures {
+        for y in 0..picture.height {
+            let source = y * picture.width * 4;
+            let destination = ((top + y) * width) * 4;
+            stacked.pixels[destination..destination + picture.width * 4].copy_from_slice(&picture.pixels[source..source + picture.width * 4]);
+        }
+        top += picture.height + gap;
+    }
+    let factor = (2400.0 / width as f64).min(8000.0 / height as f64).min(1.0);
+    if factor < 1.0 {
+        let new_width = (round(width as f64 * factor) as usize).max(1);
+        let new_height = (round(height as f64 * factor) as usize).max(1);
+        img::resize(&stacked, new_width, new_height)
+    } else {
+        stacked
+    }
 }
 
 #[cfg(test)]
@@ -738,6 +895,43 @@ mod tests {
         assert!(css.contains("  line-height: 34px;"));
         assert!(css.contains("  letter-spacing: -0.02em;"));
         assert!(css.contains("  --shadow-elevation-card: 0px 4px 12px 0px #00000014;"));
+    }
+
+    #[test]
+    fn variant_template_is_filled() {
+        let values = json!({"Kind": "Primary", "State": "Hover"}).as_object().unwrap().clone();
+        assert_eq!(
+            fill_template("http://x/button?kind={Kind}&state={State}#{variant}", &values, "primary-hover"),
+            "http://x/button?kind=Primary&state=Hover#primary-hover"
+        );
+    }
+
+    #[test]
+    fn widths_and_cases_become_separate_comparisons() {
+        let no_plugin: PluginCall = &|_, _| Err("нет плагина".to_string());
+        let cases = compare_cases(&json!({"target": "id:1:1", "url": "http://x", "widths": [390, {"width": 1440, "target": "id:2:2"}]}), no_plugin)
+            .unwrap()
+            .unwrap();
+        assert_eq!(cases.len(), 2);
+        assert_eq!(cases[0].0, "390px");
+        assert_eq!(cases[0].1["width"], 390);
+        assert_eq!(cases[0].1["target"], "id:1:1");
+        assert_eq!(cases[1].1["target"], "id:2:2");
+        assert!(cases[1].1.get("widths").is_none());
+        let cases = compare_cases(&json!({"url": "http://x", "cases": [{"target": "id:1:1", "label": "светлая"}]}), no_plugin).unwrap().unwrap();
+        assert_eq!(cases[0].0, "светлая");
+        assert_eq!(cases[0].1["url"], "http://x");
+        assert!(compare_cases(&json!({"target": "id:1:1"}), no_plugin).unwrap().is_none());
+    }
+
+    #[test]
+    fn stacked_pictures_keep_order() {
+        let red = Image { width: 2, height: 1, pixels: vec![255, 0, 0, 255, 255, 0, 0, 255] };
+        let blue = Image { width: 1, height: 1, pixels: vec![0, 0, 255, 255] };
+        let stacked = stack_vertically(&[red, blue]);
+        assert_eq!((stacked.width, stacked.height), (2, 26));
+        assert_eq!(&stacked.pixels[0..4], &[255, 0, 0, 255]);
+        assert_eq!(&stacked.pixels[25 * 2 * 4..25 * 2 * 4 + 4], &[0, 0, 255, 255]);
     }
 
     #[test]
