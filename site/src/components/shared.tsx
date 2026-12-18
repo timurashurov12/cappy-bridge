@@ -12,8 +12,8 @@ export const isStatic =
 /** Капибары и второй ряд приложений теперь есть в макете — показываем всегда. */
 export const showExtras = true;
 
-export const capybaraVariantUrl = (variant: string) => `${import.meta.env.BASE_URL}capybara-${variant}.svg`;
-export const capybaraUrl = `${import.meta.env.BASE_URL}capybara.svg`;
+export const capybaraVariantUrl = (variant: string) => `${import.meta.env.BASE_URL}stickers/capybara-${variant}.png`;
+export const capybaraUrl = `${import.meta.env.BASE_URL}logo.png`;
 /** Капибара без моста и фона — для украшений по блокам. */
 export const capybaraCutUrl = `${import.meta.env.BASE_URL}capybara-cut.svg`;
 
@@ -161,7 +161,7 @@ export function CapybaraNote({
   mirror = false,
   variant,
 }: {
-  variant?: "laptop" | "palette" | "coffee";
+  variant?: string;
   text: string;
   className?: string;
   side?: "left" | "right";
@@ -188,7 +188,7 @@ export function CapybaraNote({
       <motion.img
         src={variant ? capybaraVariantUrl(variant) : capybaraCutUrl}
         alt=""
-        style={{ width: size * (variant ? 0.75 : 0.72), height: size, transform: mirror ? "scaleX(-1)" : undefined }}
+        style={{ width: variant ? "auto" : size * 0.72, height: size, transform: mirror ? "scaleX(-1)" : undefined }}
         className="drop-shadow-[0_10px_14px_rgba(0,0,0,0.22)]"
         animate={isStatic ? undefined : { y: [0, -6, 0] }}
         transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
@@ -199,22 +199,22 @@ export function CapybaraNote({
 }
 
 /** Капибара выглядывает из-за края блока: снизу вверх при прокрутке. */
-export function PeekingCapybara({ className = "", size = 180, mirror = false }: { className?: string; size?: number; mirror?: boolean }) {
+export function PeekingCapybara({ className = "", size = 180, mirror = false, variant, reveal = 0.62 }: { className?: string; size?: number; mirror?: boolean; variant?: string; reveal?: number }) {
   if (!showExtras) return null;
   return (
     <motion.div
       aria-hidden="true"
       className={`pointer-events-none absolute hidden overflow-hidden lg:block ${className}`}
-      style={{ width: size * 0.72, height: size * 0.62 }}
+      style={{ width: size * (variant ? 0.95 : 0.72), height: size * reveal }}
       initial={isStatic ? false : "hidden"}
       whileInView="shown"
       viewport={{ once: true }}
     >
       <motion.img
-        src={capybaraCutUrl}
+        src={variant ? capybaraVariantUrl(variant) : capybaraCutUrl}
         alt=""
-        style={{ width: size * 0.72, height: size, scaleX: mirror ? -1 : 1 }}
-        variants={{ hidden: { y: size * 0.6 }, shown: { y: 0 } }}
+        style={{ width: variant ? "auto" : size * 0.72, height: size, scaleX: mirror ? -1 : 1 }}
+        variants={{ hidden: { y: size * reveal }, shown: { y: 0 } }}
         transition={{ type: "spring", stiffness: 120, damping: 14, delay: 0.6 }}
       />
     </motion.div>

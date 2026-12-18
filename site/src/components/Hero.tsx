@@ -101,7 +101,7 @@ export function Nav() {
       data-figma-id="1:1750"
     >
       <a href="#top" className="flex items-center gap-3" data-figma-id="1:1751">
-        <Capybara size={36} radius={9} />
+        <Capybara size={40} radius={0} />
         <span className="whitespace-nowrap text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
       </a>
       <div className="hidden items-center gap-9 xl:flex" data-figma-id="1:1754">
@@ -334,7 +334,7 @@ export default function Hero() {
               {text.github}
             </a>
           </div>
-          <PeekingCapybara className="bottom-0 right-[2%]" size={260} mirror />
+          <PeekingCapybara className="bottom-0 right-[2%]" size={190} variant="peek" reveal={0.8} />
         </div>
         <div
           className="relative flex flex-col items-center justify-center gap-5 px-5 pb-[104px] md:px-10 lg:flex-row lg:px-16"

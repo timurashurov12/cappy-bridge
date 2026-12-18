@@ -328,7 +328,7 @@ export function Compare() {
             <span className="font-mono text-[13px] leading-5 text-ink">{text.compareRegion}</span>
           </div>
         </Reveal>
-        <CapybaraNote text={text.compareNote} className="top-[50px] right-10 xl:right-24" side="right" size={100} tilt={-6} />
+        <CapybaraNote text={text.compareNote} className="top-[50px] right-10 xl:right-24" side="right" size={110} tilt={-6} variant="travel" />
       </div>
     </section>
   );
@@ -373,7 +373,7 @@ export function Features() {
             </Reveal>
           ))}
         </div>
-        <CapybaraNote text={text.featuresNote} className="bottom-0 right-10 xl:right-24" side="right" size={100} tilt={8} variant="palette" />
+        <CapybaraNote text={text.featuresNote} className="bottom-0 right-10 xl:right-24" side="right" size={110} tilt={8} variant="thinking" />
       </div>
     </section>
   );
@@ -514,7 +514,7 @@ export function Install() {
         <Reveal delay={0.15} className="flex min-w-0 flex-1">
           <Terminal />
         </Reveal>
-        <CapybaraNote text={text.installNote} className="bottom-0 right-10 xl:right-24" side="right" size={110} tilt={-8} variant="laptop" />
+        <CapybaraNote text={text.installNote} className="bottom-0 right-10 xl:right-24" side="right" size={120} tilt={-8} variant="laptop" />
       </div>
     </section>
   );
@@ -537,7 +537,7 @@ export function Final() {
           {!isStatic && <span className="absolute top-[18%] size-[260px] rounded-full bg-accent/25 blur-3xl" />}
           {showExtras ? (
             <>
-              <img src={capybaraVariantUrl("coffee")} alt={text.mascot} className="relative h-[260px] w-auto md:h-[320px]" />
+              <img src={capybaraVariantUrl("relax")} alt={text.mascot} className="relative h-[220px] w-auto md:h-[260px]" />
               <span className="-mt-3 h-4 w-[150px] rounded-[50%] bg-black/50 blur-md" />
             </>
           ) : (
@@ -567,7 +567,7 @@ export function Final() {
             {text.documentation}
           </a>
         </div>
-        <PeekingCapybara className="bottom-0 right-10 xl:right-24" size={180} />
+        <PeekingCapybara className="bottom-0 right-10 xl:right-24" size={150} variant="sleepy" />
       </div>
     </section>
   );
@@ -594,7 +594,7 @@ export function Footer() {
         <div className="flex flex-col gap-10 md:flex-row">
           <div className="flex flex-1 flex-col items-start gap-[18px]">
             <a href="#" className="flex items-center gap-3">
-              <img src={capybaraUrl} alt="" className="size-9 rounded-lg" />
+              <img src={capybaraUrl} alt="" className="size-10" />
               <span className="text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
             </a>
             <p className="m-0 text-[15px] leading-6 text-muted-light">
