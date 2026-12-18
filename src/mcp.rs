@@ -51,11 +51,11 @@ fn tool_list() -> Value {
           "timeout": {"type": "number", "description": "Сколько ждать ответа, секунд (по умолчанию 180)."}},
         "required": ["op"]}},
       {"name": "figma_execute",
-       "description": "Выполнить JavaScript в плагине Figma: тело async-функции с доступом к figma (Plugin API) и помощникам $ — $.node(id), $.find(имя|/шаблон/, узел?), $.paint({color|gradient|image, var?}), $.rgb(\"#hex\"), $.variable(\"Набор::имя\"), $.collection(имя), $.font(семейство, начертание), $.store. Что вернёт return — то и ответ (узлы — {id, type, name}). При ошибке всё созданное через figma.create* удаляется; правки существующих узлов не откатываются — перед большими правками figma_call checkpoint. Для циклов, условий и многих правок разом.",
+       "description": "Выполнить JavaScript в плагине Figma: тело async-функции с доступом к figma (Plugin API) и помощникам $ — $.node(id), $.find(имя|/шаблон/, узел?), $.paint({color|gradient|image, var?}), $.rgb(\"#hex\"), $.variable(\"Набор::имя\"), $.collection(имя), $.font(семейство, начертание), $.store. Что вернёт return — то и ответ (узлы — {id, type, name}). При ошибке всё созданное через figma.create* удаляется; правки существующих узлов не откатываются — перед большими правками figma_call checkpoint. Для циклов, условий и многих правок разом. Код дольше 60 секунд останавливается с ошибкой.",
        "inputSchema": {"type": "object", "properties": {
           "code": {"type": "string", "description": "Тело async-функции, например: const nodes = $.find(/^Card/); for (const n of nodes) n.cornerRadius = 16; return nodes.length;"},
           "depth": {"type": "number", "description": "Глубина разворота результата (по умолчанию 6)."},
-          "session": session, "timeout": {"type": "number"}},
+          "session": session},
         "required": ["code"]}},
       {"name": "figma_export",
        "description": "Показать узел картинкой (PNG/JPG приходит прямо в ответе) и/или сохранить его в файл (PNG, JPG, SVG, PDF). Без scale масштаб подбирается так, чтобы длинная сторона была до 1600 px.",

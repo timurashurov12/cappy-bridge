@@ -79,7 +79,7 @@ For loops, conditions and many edits at once: `code` is the body of an async fun
 
 What `return` gives is the answer (nodes become `{id, type, name}`); keep it small. On error everything
 created with `figma.create*` is removed; edits to existing nodes are not undone — `checkpoint` first.
-Errors come back with the message and stack.
+Errors come back with the message and stack. Code running longer than 60 s is stopped with an error.
 
 ```js
 // recolor a frame for a dark theme

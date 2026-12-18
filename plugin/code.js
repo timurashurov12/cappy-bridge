@@ -766,8 +766,9 @@ OPS.batch = async function (a, ctx) {
 //   $.store                       объект, который живёт между вызовами
 // Что вернул код — то и ответ (узлы превращаются в {id, type, name}).
 const MAX_RESULT = 200000;
+const EXECUTE_SECONDS = 60;   // фиксированный предел: код дольше — ошибка и откат созданного
 
-function trackingFigma(created) {
+function trackingFigma(created, state) {
   // Всё, что создано через figma.create*, запоминаем, чтобы удалить при ошибке.
   // Proxy Figma не разрешает (свойства figma неизменяемые), поэтому — наследник figma
   // со своими create* и закрытыми служебными методами.
@@ -779,6 +780,7 @@ function trackingFigma(created) {
       const original = figma[key];
       // Свойства figma только для чтения: обычным присваиванием их не перекрыть.
       Object.defineProperty(wrapper, key, { value(...args) {
+        if (state.expired) throw new Error('время вышло');
         const result = original.apply(figma, args);
         if (isNode(result)) created.push(result);
         return result;
@@ -816,10 +818,21 @@ OPS.execute = async function (a, ctx) {
     throw new Error('код не разобрался: ' + ((e && e.message) || e));
   }
   const created = [];
+  const state = { expired: false };
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      // Остановить чужой код Figma не даёт: помечаем время вышедшим — дальше create* падают.
+      state.expired = true;
+      reject(new Error('код работал дольше ' + EXECUTE_SECONDS + ' с — остановлен'));
+    }, EXECUTE_SECONDS * 1000);
+  });
   let result;
   try {
-    result = await program(trackingFigma(created), helpers(ctx));
+    result = await Promise.race([program(trackingFigma(created, state), helpers(ctx)), deadline]);
+    clearTimeout(timer);
   } catch (e) {
+    clearTimeout(timer);
     for (const n of created.slice().reverse()) { try { if (!n.removed) n.remove(); } catch (_) {} }
     const where = e && e.stack ? '\n' + String(e.stack).split('\n').slice(0, 4).join('\n') : '';
     throw new Error('ошибка в коде: ' + ((e && e.message) || e) +
