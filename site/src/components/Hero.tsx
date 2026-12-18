@@ -268,7 +268,7 @@ export default function Hero() {
     <header id="top" className="bg-page" data-figma-id="1:1749">
       <div className="mx-auto max-w-[1440px]">
         <div
-          className="relative flex flex-col items-center gap-6 px-5 pb-16 pt-14 text-center md:px-10 xl:px-40"
+          className="relative flex flex-col items-center gap-6 px-5 pb-6 pt-14 text-center md:px-10 xl:px-40"
           data-figma-id="1:1764"
         >
           <h1 className="m-0 text-[40px] font-extrabold leading-[46px] tracking-[-1px] sm:text-[56px] sm:leading-[62px] lg:text-[76px] lg:leading-[84px] lg:tracking-[-2px]">
@@ -319,7 +319,7 @@ export default function Hero() {
               {text.github}
             </a>
           </div>
-          <p className="m-0 flex items-center gap-2 rounded-full border border-border bg-white/70 px-4 py-2 text-[14px] font-medium leading-5 text-muted">
+          <p className="relative z-10 m-0 flex items-center gap-2 rounded-full border border-border bg-white/70 px-4 py-2 text-[14px] font-medium leading-5 text-muted">
             <Icon name="shield" color="#5F9B7E" size={16} />
             {text.localNote}
           </p>
@@ -327,7 +327,7 @@ export default function Hero() {
         <div className="px-5 pb-16 md:px-10 lg:px-12" data-figma-id="1:1792">
           {/* Сцена: картинка с капибарой на мостике, поверх — настоящие окна кода и макета. */}
           <div
-            className="relative mx-auto hidden aspect-[1344/756] w-full max-w-[1344px] bg-contain bg-center bg-no-repeat lg:block"
+            className="relative mx-auto hidden aspect-[1344/756] w-full max-w-[1344px] bg-contain bg-center bg-no-repeat lg:-mt-12 lg:block"
             style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)` }}
           >
             <div className="absolute left-[3.65%] top-[18.9%] h-[52.9%] w-[31.4%]">
