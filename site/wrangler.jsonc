@@ -1,6 +1,0 @@
-// Cloudflare Workers: раздаёт собранный сайт из dist (сборка с BASE_PATH=/).
-{
-  "name": "cappy-bridge",
-  "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" }
-}
