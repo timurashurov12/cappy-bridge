@@ -340,14 +340,17 @@ export default function Hero() {
               <DiffBadge position="bottom-4 right-4" />
             </div>
           </div>
-          <div className="flex flex-col items-center gap-5 lg:hidden">
+          {/* Телефон: капибара на мостике, окна кода и макета веером поверх низа картинки. */}
+          <div className="relative mx-auto h-[500px] w-full max-w-[340px] lg:hidden">
             <div
-              className="aspect-[405/640] w-full max-w-[340px] bg-no-repeat"
-              style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)`, backgroundSize: "332% auto", backgroundPosition: "50% 100%" }}
+              className="h-[400px] w-full bg-no-repeat"
+              style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)`, backgroundSize: "auto 600px", backgroundPosition: "50% 45%", maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)", WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)" }}
             />
-            <CodeWindow />
-            <div className="relative h-[300px] w-full max-w-[380px]">
-              <Window title="Figma — Landing" light>
+            <div className="absolute left-0 top-[290px] w-[340px] origin-top-left -rotate-3 scale-[0.62]">
+              <CodeWindow className="flex h-[300px] w-full" />
+            </div>
+            <div className="absolute right-0 top-[320px] w-[340px] origin-top-right rotate-2 scale-[0.62]">
+              <Window title="Figma — Landing" light className="flex h-[280px] w-full">
                 <MiniPage appear />
               </Window>
               <DiffBadge position="bottom-4 right-4" />
