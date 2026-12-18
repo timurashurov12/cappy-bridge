@@ -1,12 +1,13 @@
 ---
 name: cappy-bridge
-description: "Work with the file open in Figma through the Cappy Bridge (tools figma_status, figma_components, figma_build, figma_call, figma_batch, figma_export). Use it to draw screens in Figma, to build a layout 1:1 into code, and to read, create or change anything in Figma — nodes, text, variables, styles, pages, image export."
+description: "Work with the file open in Figma through the Cappy Bridge (tools figma_status, figma_components, figma_build, figma_call, figma_execute, figma_export). Use it to draw screens in Figma, to build a layout 1:1 into code, and to read, create or change anything in Figma — nodes, text, variables, styles, pages, image export."
 ---
 
 # Cappy Bridge
 
-The bridge runs Plugin API operations in the file open in Figma Desktop. No code is sent —
-only operations with JSON arguments.
+The bridge runs Plugin API operations in the file open in Figma Desktop: ready-made tools
+(`figma_build`, `figma_compare`, …), single operations with JSON arguments (`figma_call`) and your own
+JavaScript (`figma_execute`).
 
 ## Before you start
 
@@ -19,7 +20,7 @@ only operations with JSON arguments.
 ## Addresses (`target`, `parent`, `scope`)
 
 `id:12:34` · `id:12:34.children` · `page` (current) · `page:Name` · `root` · `figma.variables` ·
-`$name` (a reference from an earlier batch step).
+`$name` (a reference kept with `as` and `keep: true`).
 
 ## $-wrappers in values
 
@@ -60,8 +61,42 @@ only operations with JSON arguments.
   (SVG and PDF too, e.g. icons). Without `scale` the long side is up to 1600 px.
 - **checkpoint** `{title, description?}` — a version in the file history.
 - **select** `{targets, show?}` — select and show nodes.
-- **batch** — via `figma_batch`: `steps` = `[{"do":"create", ..., "as":"card"}, {"do":"set","target":"$card","props":{...}}]`.
-  `atomic: true` removes what was created on error; edits to existing nodes are not rolled back.
+
+## Your own code — figma_execute
+
+For loops, conditions and many edits at once: `code` is the body of an async function with `figma`
+(the Plugin API) and helpers `$`:
+
+| Helper | Gives |
+|---|---|
+| `$.node("12:34")` | node by id |
+| `$.find("Name", scope?)`, `$.find(/^Card/, scope?)` | nodes by exact name or regexp (in the current page or `scope`) |
+| `$.paint({color, gradient, image, var})` | a paint, same as `{"$paint": …}` |
+| `$.rgb("#hex")`, `$.rgba("#hex8")` | color |
+| `$.variable("Set::name")`, `$.collection("name")` | variable, collection |
+| `$.font("Inter", "Bold")` | loaded font (load it before editing text) |
+| `$.store` | object kept between calls |
+
+What `return` gives is the answer (nodes become `{id, type, name}`); keep it small. On error everything
+created with `figma.create*` is removed; edits to existing nodes are not undone — `checkpoint` first.
+Errors come back with the message and stack.
+
+```js
+// recolor a frame for a dark theme
+const map = { "FBF3E6": "15110D", "FFFFFF": "211A13" };
+const hex = c => [c.r, c.g, c.b].map(v => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+let changed = 0;
+for (const node of (await $.node("2:14994")).findAll(n => "fills" in n && Array.isArray(n.fills))) {
+  const fills = node.fills.map(p => p.type === "SOLID" && map[hex(p.color)] ? { ...p, color: $.rgb("#" + map[hex(p.color)]) } : p);
+  if (JSON.stringify(fills) !== JSON.stringify(node.fills)) { node.fills = fills; changed++; }
+}
+return changed;
+```
+
+```js
+// a table of text nodes in a frame
+return (await $.node("1:2")).findAll(n => n.type === "TEXT").map(n => ({ id: n.id, name: n.name, text: n.characters }));
+```
 
 ## Drawing screens — figma_build
 
@@ -136,8 +171,8 @@ by id from the map, or rebuild. Draw from scratch only what the file does not ha
 ## Tips
 
 - Start with `tree` or `find` with `fields` and a small `depth` — responses are large.
-- Many edits — one `figma_batch`, not a dozen `figma_call`.
-- A new screen or block — `figma_build`, not `figma_batch` step by step.
+- Many edits, loops, conditions — one `figma_execute`, not a dozen `figma_call`.
+- A new screen or block — `figma_build`, not `figma_execute` creating nodes one by one.
 - Building a layout: `figma_export` the design before and after — compare by eye with what the code
   produced instead of guessing.
-- Errors come back as text with the step number (`шаг 3 (set): …`) — fix that step and retry.
+- Errors come back as text with the message (and the stack for `figma_execute`) — fix it and retry.

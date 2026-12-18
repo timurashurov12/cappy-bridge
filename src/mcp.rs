@@ -50,14 +50,13 @@ fn tool_list() -> Value {
           "session": session,
           "timeout": {"type": "number", "description": "Сколько ждать ответа, секунд (по умолчанию 180)."}},
         "required": ["op"]}},
-      {"name": "figma_batch",
-       "description": "Несколько операций за одно задание. Шаг — {\"do\": \"<op>\", ...args, \"as\": \"имя\"}; результат шага доступен дальше как {\"$ref\":\"имя\"}. atomic: при ошибке удалить всё созданное.",
+      {"name": "figma_execute",
+       "description": "Выполнить JavaScript в плагине Figma: тело async-функции с доступом к figma (Plugin API) и помощникам $ — $.node(id), $.find(имя|/шаблон/, узел?), $.paint({color|gradient|image, var?}), $.rgb(\"#hex\"), $.variable(\"Набор::имя\"), $.collection(имя), $.font(семейство, начертание), $.store. Что вернёт return — то и ответ (узлы — {id, type, name}). При ошибке всё созданное через figma.create* удаляется; правки существующих узлов не откатываются — перед большими правками figma_call checkpoint. Для циклов, условий и многих правок разом.",
        "inputSchema": {"type": "object", "properties": {
-          "steps": {"type": "array", "items": {"type": "object"}},
-          "atomic": {"type": "boolean"},
-          "quiet": {"type": "boolean", "description": "Вернуть только число выполненных шагов."},
+          "code": {"type": "string", "description": "Тело async-функции, например: const nodes = $.find(/^Card/); for (const n of nodes) n.cornerRadius = 16; return nodes.length;"},
+          "depth": {"type": "number", "description": "Глубина разворота результата (по умолчанию 6)."},
           "session": session, "timeout": {"type": "number"}},
-        "required": ["steps"]}},
+        "required": ["code"]}},
       {"name": "figma_export",
        "description": "Показать узел картинкой (PNG/JPG приходит прямо в ответе) и/или сохранить его в файл (PNG, JPG, SVG, PDF). Без scale масштаб подбирается так, чтобы длинная сторона была до 1600 px.",
        "inputSchema": {"type": "object", "properties": {
@@ -133,7 +132,7 @@ If several files are open, pass session (part of the file name). Before large ed
 Draw screens with figma_build: one call, a CSS-like tree (layout row|column, gap, padding, width/height number|fill|hug, fill, radius, text, size, weight, children).
 First call figma_components and figma_tokens (format json) and build from the file's components (component, variant, text), text styles (style) and variables (\"Collection::name\" for colors and numbers) instead of raw values.
 To build a design 1:1 in code: figma_selection or an id → figma_export to look → figma_call spec for exact values (vars/style are token names) → figma_assets for icons and images → figma_tokens to CSS once per project → build → figma_compare and fix each listed region until only noise is left.
-Addresses: id:12:34, page, page:Name, $ref. Many edits: one figma_batch. Full guide: resource cappy://skill.";
+Addresses: id:12:34, page, page:Name. Loops, conditions or many edits: one figma_execute with JavaScript (figma + $ helpers). Full guide: resource cappy://skill.";
 
 const SKILL: &str = include_str!("../skills/cappy-bridge/SKILL.md");
 
@@ -235,7 +234,7 @@ fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
             let operation_arguments = arguments.get("args").cloned().filter(|value| !value.is_null()).unwrap_or(json!({}));
             text(call(operation, operation_arguments)?, operation == "spec")
         }
-        "figma_batch" => text(call("batch", json!({"steps": arguments["steps"], "atomic": arguments.get("atomic"), "quiet": arguments.get("quiet")}))?, false),
+        "figma_execute" => text(call("execute", json!({"code": arguments["code"], "depth": arguments.get("depth")}))?, false),
         "figma_export" => tools::export(arguments, &call),
         "figma_components" => text(crate::design_system::list(arguments, &call)?, false),
         "figma_build" => crate::build::build(arguments, &call),

@@ -16,7 +16,9 @@
 //   export      PNG / JPG / SVG / PDF узла в base64
 //   checkpoint  именованная версия в истории файла (точка отката)
 //   select      выделить узлы и показать их
-//   batch       несколько шагов подряд, с общими ссылками и откатом при ошибке
+//   execute     JavaScript агента: async-функция с figma и помощниками $ (см. ниже),
+//               при ошибке удаляет всё созданное
+//   batch       несколько шагов подряд (внутреннее: им пользуется figma_build)
 //
 // Значения из JSON превращаются в значения Plugin API по «$-обёрткам»:
 //   {"$rgb":"#D4AF37"}  {"$rgba":"#D4AF3780"}   → цвет
@@ -753,6 +755,82 @@ OPS.batch = async function (a, ctx) {
   }
   return a.quiet ? { done: results.length } : results;
 };
+
+// ── execute: код агента ─────────────────────────────────────────
+// Агент присылает тело async-функции. В ней доступны figma и помощники $:
+//   $.node(id)                    узел по id
+//   $.find(name, scope?)          узлы по имени (строка — точное, /regexp/ — шаблон), scope — узел
+//   $.paint({color|gradient|image, var?})  заливка, как {"$paint": ...}
+//   $.rgb("#hex")  $.rgba("#hex8")         цвет
+//   $.variable("Набор::имя")  $.collection("имя")  $.font("Inter", "Bold")
+//   $.store                       объект, который живёт между вызовами
+// Что вернул код — то и ответ (узлы превращаются в {id, type, name}).
+const MAX_RESULT = 200000;
+
+function trackingFigma(created) {
+  // Всё, что создано через figma.create*, запоминаем, чтобы удалить при ошибке.
+  // Proxy Figma не разрешает (свойства figma неизменяемые), поэтому — наследник figma
+  // со своими create* и закрытыми служебными методами.
+  const wrapper = Object.create(figma);
+  for (const key of Object.getOwnPropertyNames(figma).concat(Object.getOwnPropertyNames(Object.getPrototypeOf(figma)))) {
+    if (BLOCKED[key]) {
+      Object.defineProperty(wrapper, key, { get() { throw new Error('это трогать нельзя: ' + key); } });
+    } else if (key.indexOf('create') === 0 && typeof figma[key] === 'function') {
+      const original = figma[key];
+      // Свойства figma только для чтения: обычным присваиванием их не перекрыть.
+      Object.defineProperty(wrapper, key, { value(...args) {
+        const result = original.apply(figma, args);
+        if (isNode(result)) created.push(result);
+        return result;
+      } });
+    }
+  }
+  return wrapper;
+}
+
+function helpers(ctx) {
+  return {
+    node: id => nodeById(String(id).replace(/^id:/, '')),
+    find: (name, scope) => {
+      const root = scope || figma.currentPage;
+      const test = name instanceof RegExp ? n => name.test(n.name) : n => n.name === name;
+      return root.findAll ? root.findAll(test) : [];
+    },
+    paint: spec => decPaint(spec, ctx),
+    rgb: hex => rgbOf(hexToRgba(hex)),
+    rgba: hex => hexToRgba(hex),
+    variable: name => dec({ $var: name }, ctx),
+    collection: name => dec({ $collection: name }, ctx),
+    font: async (family, style) => { const f = { family, style: style || 'Regular' }; await ensureFont(f); return f; },
+    store: STORE,
+  };
+}
+
+OPS.execute = async function (a, ctx) {
+  if (typeof a.code !== 'string' || !a.code.trim()) throw new Error('нужен code — тело async-функции');
+  let program;
+  try {
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    program = new AsyncFunction('figma', '$', a.code);
+  } catch (e) {
+    throw new Error('код не разобрался: ' + ((e && e.message) || e));
+  }
+  const created = [];
+  let result;
+  try {
+    result = await program(trackingFigma(created), helpers(ctx));
+  } catch (e) {
+    for (const n of created.slice().reverse()) { try { if (!n.removed) n.remove(); } catch (_) {} }
+    const where = e && e.stack ? '\n' + String(e.stack).split('\n').slice(0, 4).join('\n') : '';
+    throw new Error('ошибка в коде: ' + ((e && e.message) || e) +
+      (created.length ? ' (созданное удалено: ' + created.length + ')' : '') + where);
+  }
+  const out = ser(result, a.depth || 6);
+  const size = JSON.stringify(out === undefined ? null : out).length;
+  if (size > MAX_RESULT) throw new Error('ответ слишком большой (' + size + ' символов) — верните из кода меньше данных');
+  return out === undefined ? null : out;
+};
+OPS.execute.raw = true;
 
 // ── связь с окном плагина ───────────────────────────────────────
 async function run(job) {
