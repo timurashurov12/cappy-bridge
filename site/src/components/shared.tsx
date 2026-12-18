@@ -9,8 +9,8 @@ import type { ReactNode } from "react";
 const parameters = new URLSearchParams(window.location.search);
 export const isStatic =
   parameters.has("static") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-/** Капибары по блокам — украшение сверх макета, в ?static их нет. */
-export const showExtras = !parameters.has("static");
+/** Капибары и второй ряд приложений теперь есть в макете — показываем всегда. */
+export const showExtras = true;
 
 export const capybaraUrl = `${import.meta.env.BASE_URL}capybara.svg`;
 /** Капибара без моста и фона — для украшений по блокам. */
@@ -177,7 +177,7 @@ export function CapybaraNote({
       aria-hidden="true"
       className={`pointer-events-none absolute z-10 hidden items-end gap-2 md:flex ${className}`}
       initial={isStatic ? false : { opacity: 0, scale: 0.6, rotate: tilt * 2 }}
-      whileInView={{ opacity: 1, scale: 1, rotate: tilt }}
+      whileInView={{ opacity: 1, scale: 1, rotate: isStatic ? 0 : tilt }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ type: "spring", stiffness: 220, damping: 14, delay: 0.3 }}
     >

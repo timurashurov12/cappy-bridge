@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
+import { siGithub } from "simple-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Capybara, Icon, PeekingCapybara, isStatic } from "./shared";
 import { language, switchLanguage, text, type Language } from "../texts";
@@ -326,12 +327,15 @@ export default function Hero() {
             <a
               href={repository}
               data-figma-id="1:1777"
-              className="rounded-xl border border-line bg-[#1D1711] px-7 py-[17px] text-[17px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted"
+              className="flex items-center justify-center gap-[10px] rounded-xl border border-[#3D444D] bg-[#21262D] px-7 py-[17px] text-[17px] font-semibold leading-[1.21] text-[#F0F6FC] transition-colors hover:border-[#8B949E] hover:bg-[#30363D]"
             >
+              <svg width={20} height={20} viewBox="0 0 24 24" fill="#F0F6FC" aria-hidden="true" className="shrink-0">
+                <path d={siGithub.path} />
+              </svg>
               {text.github}
             </a>
           </div>
-          <PeekingCapybara className="bottom-0 right-[7%]" size={260} mirror />
+          <PeekingCapybara className="bottom-0 right-[2%]" size={260} mirror />
           <div className="grid grid-cols-2 gap-x-14 gap-y-6 pt-3 sm:flex" data-figma-id="1:1779">
             {stats.map(([value, label]) => (
               <div key={label} className="flex flex-col items-center gap-1">

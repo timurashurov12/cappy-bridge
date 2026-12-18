@@ -25,15 +25,15 @@ export function switchLanguage(next: Language) {
 }
 
 const russian = {
-  title: "Cappy Bridge — агент рисует в Figma и верстает по макету",
+  title: "Cappy Bridge — капибары не спешат, но верстают быстро",
   description:
     "Плагин для Claude Code и любых MCP-агентов: рисует экраны в Figma из вашей дизайн-системы, переносит макеты в код и сверяет результат с макетом.",
   navigation: { features: "Возможности", compare: "Сверка", install: "Установка", documentation: "Документация" },
   install: "Установить",
   github: "Смотреть на GitHub",
   documentation: "Документация",
-  heroFirst: "Агент рисует в Figma",
-  heroSecond: "и верстает по макету",
+  heroFirst: "Капибары не спешат.",
+  heroSecond: "Но верстают быстро",
   heroBody:
     "Cappy Bridge даёт Claude Code и любому MCP-агенту прямой доступ к открытому файлу Figma: собрать экран из вашей дизайн-системы, перенести макет в код и сверить результат с макетом.",
   stats: [
@@ -124,8 +124,8 @@ const english: typeof russian = {
   install: "Install",
   github: "View on GitHub",
   documentation: "Documentation",
-  heroFirst: "The agent designs in Figma",
-  heroSecond: "and builds from the mockup",
+  heroFirst: "Capybaras never rush.",
+  heroSecond: "But they build fast",
   heroBody:
     "Cappy Bridge gives Claude Code and any MCP agent direct access to the file open in Figma: build a screen from your design system, turn a mockup into code and check the result against the mockup.",
   stats: [

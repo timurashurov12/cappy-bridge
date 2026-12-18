@@ -95,7 +95,7 @@ const manualApps: [string, ReactNode][] = [
 export function WorksWith() {
   return (
     <section className="relative bg-cream" data-figma-id="1:1865">
-      <PeekingCapybara className="-top-[111px] left-[6%]" size={180} />
+      <PeekingCapybara className="-top-[111px] left-[29%]" size={180} />
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-[18px] px-5 py-10 md:px-10 xl:px-24">
         <span className="text-[15px] font-semibold leading-[1.21] text-muted">{text.worksWith}</span>
         <div className="flex flex-wrap justify-center gap-3" data-figma-id="1:1867">
@@ -327,7 +327,7 @@ export function Compare() {
             <span className="font-mono text-[13px] leading-5 text-ink">{text.compareRegion}</span>
           </div>
         </Reveal>
-        <CapybaraNote text={text.compareNote} className="bottom-8 right-10 xl:right-24" side="right" size={100} tilt={-6} />
+        <CapybaraNote text={text.compareNote} className="top-[92px] right-10 xl:right-24" side="right" size={100} tilt={-6} />
       </div>
     </section>
   );
@@ -372,7 +372,7 @@ export function Features() {
             </Reveal>
           ))}
         </div>
-        <CapybaraNote text={text.featuresNote} className="right-10 top-16 xl:right-24" side="right" size={100} tilt={8} mirror />
+        <CapybaraNote text={text.featuresNote} className="bottom-0 right-10 xl:right-24" side="right" size={100} tilt={8} mirror />
       </div>
     </section>
   );
@@ -489,7 +489,7 @@ export function Install() {
         <Reveal delay={0.15} className="flex min-w-0 flex-1">
           <Terminal />
         </Reveal>
-        <CapybaraNote text={text.installNote} className="bottom-6 left-10 xl:left-24" size={100} tilt={-8} />
+        <CapybaraNote text={text.installNote} className="bottom-0 right-10 xl:right-24" side="right" size={100} tilt={-8} />
       </div>
     </section>
   );
@@ -554,7 +554,7 @@ export function Final() {
           transition={{ type: "spring", stiffness: 180, damping: 12 }}
           className="relative flex flex-col items-center"
         >
-          {showExtras && <span className="absolute top-[18%] size-[260px] rounded-full bg-accent/25 blur-3xl" />}
+          {!isStatic && <span className="absolute top-[18%] size-[260px] rounded-full bg-accent/25 blur-3xl" />}
           {showExtras ? (
             <>
               <img src={capybaraCutUrl} alt={text.mascot} className="relative h-[230px] w-auto md:h-[280px]" />
