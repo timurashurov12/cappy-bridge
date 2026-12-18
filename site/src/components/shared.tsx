@@ -12,7 +12,7 @@ export const isStatic =
 /** Капибары и второй ряд приложений теперь есть в макете — показываем всегда. */
 export const showExtras = true;
 
-export const capybaraVariantUrl = (variant: string) => `${import.meta.env.BASE_URL}stickers/capybara-${variant}.png`;
+export const capybaraVariantUrl = (variant: string) => `${import.meta.env.BASE_URL}stickers/capybara-${variant}.webp`;
 export const capybaraUrl = `${import.meta.env.BASE_URL}logo.png`;
 /** Капибара без моста и фона — для украшений по блокам. */
 export const capybaraCutUrl = `${import.meta.env.BASE_URL}capybara-cut.svg`;
