@@ -1,0 +1,24 @@
+# Универсальный мост к Figma. Плагин ходит на http://localhost:8788.
+# Токен лежит на хосте в .bridge-token (читает и клиент), в контейнер монтируется только он.
+name: figma-bridge-universal
+services:
+  bridge:
+    image: node:22-alpine
+    container_name: figma-bridge-universal
+    working_dir: /app
+    command: ["node", "server/server.ts"]
+    environment:
+      BRIDGE_HOST: "0.0.0.0"          # внутри контейнера; наружу порт отдан только на 127.0.0.1
+      BRIDGE_PORT: "8788"
+      BRIDGE_TOKEN_FILE: /data/.bridge-token
+    volumes:
+      - ./server:/app/server:ro
+      - ./.bridge-token:/data/.bridge-token:ro
+    ports:
+      - "127.0.0.1:8788:8788"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8788/ping"]
+      interval: 15s
+      timeout: 3s
+      retries: 3

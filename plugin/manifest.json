@@ -1,0 +1,12 @@
+{
+  "name": "Figma Bridge",
+  "id": "figma-bridge-universal",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["http://localhost:8788"],
+    "reasoning": "Локальный мост: плагин забирает задания агента и возвращает результат."
+  }
+}

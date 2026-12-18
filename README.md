@@ -1,53 +1,103 @@
-# figma-bridge
+# Figma Bridge
 
-Мост между Claude Code и Figma: Claude отправляет код Figma Plugin API в открытый файл Figma и получает результат обратно. Цель проекта — оформить мост как плагин для Claude Code.
+Плагин Claude Code для работы с файлом, открытым в Figma Desktop. Claude читает, создаёт и
+правит узлы, переменные и стили, выгружает картинки — без Figma MCP и его лимитов.
 
-> **Статус:** ранняя стадия. Сейчас в репозитории только пробник песочницы Figma. Сервер моста и плагин для Claude Code ещё в разработке.
-
-## Как это будет работать
+Мост универсальный: не знает про проекты, работает с любым файлом. Код в Figma не
+пересылается — только операции Plugin API с JSON-аргументами.
 
 ```
-Claude Code ──MCP──▶ локальный сервер (localhost:8788) ◀──▶ Figma-плагин ──▶ открытый файл Figma
+Claude Code ──MCP──▶ mcp/server.ts ──HTTP──▶ server/server.ts :8788 ◀── долгий опрос ── plugin/ (в Figma)
 ```
 
-1. **Локальный сервер** даёт Claude инструменты через MCP и держит связь с Figma-плагином на `localhost:8788`. Запросы проверяются по токену в заголовке `x-token`.
-2. **Figma-плагин** подключается к серверу, выполняет присланный код Plugin API и возвращает результат или ошибку.
-3. **Обёртка Claude Code** (`plugin.json`, `.mcp.json`, скилл и команды) ставит всё это одной командой.
+Плагин в Figma не принимает входящих соединений, поэтому сам приходит за заданиями.
+Снаружи это скрыто синхронным `POST /call`.
 
-## Структура
+## Состав
 
 | Путь | Что это |
 |---|---|
-| `probe/` | Пробник: Figma-плагин, который проверяет, что разрешает песочница |
+| `server/server.ts` | Сервер моста на `127.0.0.1:8788`, без зависимостей. Очередь заданий на каждый открытый файл, доступ по токену. |
+| `plugin/` | Плагин Figma «Figma Bridge»: забирает задания и выполняет операции. |
+| `client/fb.ts` | Клиент для скриптов и консоли. |
+| `mcp/server.ts` | MCP-сервер для Claude Code поверх `client/fb.ts`. |
+| `skills/figma-bridge/` | Скилл: операции, адреса, $-обёртки, приёмы работы. |
+| `.claude-plugin/`, `.mcp.json` | Манифест плагина Claude Code, маркетплейс и запуск MCP-сервера. |
+| `docker-compose.yml` | Мост в контейнере `figma-bridge-universal`. |
 
-## Пробник
+Нужен Node.js 22.18+ (запускает TypeScript без сборки) и Figma Desktop.
 
-Пробник проверяет в песочнице Figma:
+## Установка
 
-- выполнение присланного кода через `new Function` и `eval`;
-- асинхронный API (`figma.getNodeByIdAsync`);
-- `figma.commitUndo()` и наличие `setTimeout`.
+**1. Плагин в Figma.** Plugins → Development → Import plugin from manifest… →
+`plugin/manifest.json`.
 
-Отчёт пробник показывает в своём окне и отправляет `POST` на `http://localhost:8788/probe`.
+**2. Плагин в Claude Code.**
 
-### Запуск
+```
+/plugin marketplace add ~/Documents/Figma/figma-bridge
+/plugin install figma-bridge@figma-bridge
+```
 
-1. Откройте Figma Desktop и любой файл.
-2. Выберите **Plugins → Development → Import plugin from manifest…** и укажите `probe/manifest.json`.
-3. Запустите **figma-bridge probe** из **Plugins → Development**.
+**3. Подключение.** Откройте нужный файл в Figma и запустите **Figma Bridge**
+(Plugins → Development). При первом запуске вставьте токен из `.bridge-token` и нажмите
+«Подключить» — дальше плагин помнит его сам.
 
-Если сервер на `localhost:8788` не запущен, отчёт останется только в окне плагина.
+## Запуск моста
 
-## Требования
+Отдельно запускать не обязательно. Если на 8788 никто не отвечает, MCP-сервер сам поднимает
+`server/server.ts` и гасит его при выходе из Claude Code.
 
-- Figma Desktop
-- Node.js 22+
-- Claude Code
+Чтобы мост работал постоянно (например, для скриптов без Claude Code):
 
-## Планы
+```bash
+docker compose up -d          # из папки figma-bridge
+# или
+node server/server.ts
+```
 
-- [ ] Сервер моста с MCP-инструментами
-- [ ] Рабочий Figma-плагин, который подключается к серверу
-- [ ] Манифест плагина Claude Code и `.mcp.json`
-- [ ] Скилл с правилами работы с Figma
-- [ ] Установка через `/plugin install`
+Токен создаётся при первом запуске в `.bridge-token` (в git не попадает).
+
+## Инструменты Claude Code
+
+| Инструмент | Что делает |
+|---|---|
+| `figma_status` | Жив ли мост, подключён ли плагин, какие файлы открыты |
+| `figma_call` | Одна операция: `hello`, `get`, `set`, `call`, `create`, `find`, `tree`, `export`, `checkpoint`, `select` |
+| `figma_batch` | Несколько операций одним заданием, со ссылками между шагами и откатом созданного |
+| `figma_export` | Выгрузить узел в PNG / JPG / SVG / PDF на диск |
+
+Если в Figma открыто несколько файлов с плагином, укажите `session` — часть названия файла.
+Формат аргументов — в [skills/figma-bridge/SKILL.md](skills/figma-bridge/SKILL.md) и в шапке
+`plugin/code.js`.
+
+## Без Claude Code
+
+```bash
+node client/fb.ts ping
+node client/fb.ts hello --file "JOWI"
+node client/fb.ts call find '{"scope":"file","types":["PAGE"]}'
+node client/fb.ts tree id:12:34 --depth 3
+node client/fb.ts export id:12:34 out.png --scale 2
+node client/fb.ts checkpoint "перед сборкой"
+```
+
+Из кода: `import { call, batch, exportNode } from './client/fb.ts'`.
+
+## HTTP API сервера
+
+| Запрос | Кто | Что |
+|---|---|---|
+| `GET /ping` | все, без токена | состояние моста и сессий |
+| `POST /call` | агент | `{op, args, session?, timeout?}` → результат |
+| `POST /enqueue`, `GET /result/{id}` | агент | долгие задания |
+| `GET /sessions` | агент | открытые файлы |
+| `GET /next`, `POST /result`, `POST /hello` | плагин | задания и ответы |
+
+Все запросы, кроме `/ping`, — с заголовком `x-token`.
+
+## Документы проекта
+
+- [Status.md](Status.md) — что сделано.
+- [Plan.md](Plan.md) — что делаем дальше.
+- [CLAUDE.md](CLAUDE.md) — правила для Claude при работе с этим кодом.
