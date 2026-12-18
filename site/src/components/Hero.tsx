@@ -1,6 +1,26 @@
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { Capybara, CapybaraNote, Icon, PeekingCapybara, isStatic } from "./shared";
+import { Capybara, Icon, PeekingCapybara, isStatic } from "./shared";
+import { language, switchLanguage, text } from "../texts";
+
+function LanguageSwitch() {
+  return (
+    <div className="flex overflow-hidden rounded-[10px] border border-line">
+      {(["ru", "en"] as const).map((option) => (
+        <button
+          key={option}
+          type="button"
+          onClick={() => option !== language && switchLanguage(option)}
+          className={`cursor-pointer border-0 px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] transition-colors ${
+            option === language ? "bg-[#3A2D20] text-light" : "bg-transparent text-muted-light hover:text-light"
+          }`}
+        >
+          {option}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 const repository = "https://github.com/timurashurov12/cappy-bridge";
 
@@ -16,10 +36,10 @@ function Nav() {
       </a>
       <div className="hidden items-center gap-9 lg:flex" data-figma-id="1:1754">
         {[
-          ["Возможности", "#features"],
-          ["Сверка", "#compare"],
-          ["Установка", "#install"],
-          ["Документация", `${repository}#readme`],
+          [text.navigation.features, "#features"],
+          [text.navigation.compare, "#compare"],
+          [text.navigation.install, "#install"],
+          [text.navigation.documentation, `${repository}#readme`],
         ].map(([label, link]) => (
           <a key={label} href={link} className="text-[15px] font-medium leading-[1.21] text-muted-light transition-colors hover:text-light">
             {label}
@@ -33,11 +53,12 @@ function Nav() {
         >
           ★ GitHub
         </a>
+        <LanguageSwitch />
         <a
           href="#install"
           className="rounded-[10px] bg-accent px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-dark transition-transform hover:-translate-y-0.5"
         >
-          Установить
+          {text.install}
         </a>
       </div>
     </nav>
@@ -111,10 +132,10 @@ function MiniPage({ appear }: { appear?: boolean }) {
 
 const codeLines: [string, string][] = [
   ['<section className="hero">', "text-code-tag"],
-  ["  <h1>Все задачи —", "text-light"],
-  ["    в одном месте</h1>", "text-light"],
+  [text.codeHeading[0], "text-light"],
+  [text.codeHeading[1], "text-light"],
   ['  <Button variant="primary">', "text-code-attr"],
-  ["    Начать", "text-light"],
+  [text.codeButton, "text-light"],
   ["  </Button>", "text-code-attr"],
   ["</section>", "text-code-tag"],
 ];
@@ -163,7 +184,7 @@ function DiffBadge() {
   const badge = (
     <span className="flex items-center gap-2 rounded-full bg-green px-[14px] py-[9px] shadow-[0_8px_20px_#4CC38A55]">
       <Icon name="check" color="#0F2A1C" size={16} />
-      <span className="whitespace-nowrap text-[14px] font-bold leading-[1.21] text-[#0F2A1C]">Отличий: 1,4%</span>
+      <span className="whitespace-nowrap text-[14px] font-bold leading-[1.21] text-[#0F2A1C]">{text.differences}</span>
     </span>
   );
   if (isStatic) {
@@ -188,12 +209,7 @@ function DiffBadge() {
 }
 
 export default function Hero() {
-  const stats = [
-    ["11", "инструментов MCP"],
-    ["MIT", "открытый код"],
-    ["1 файл", "без зависимостей"],
-    ["7", "приложений-агентов"],
-  ];
+  const stats = text.stats;
   return (
     <header id="top" className="bg-dark" data-figma-id="1:1749">
       <div className="mx-auto max-w-[1440px]">
@@ -209,7 +225,7 @@ export default function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
-              Агент рисует в Figma
+              {text.heroFirst}
             </motion.span>
             <motion.span
               className="block text-accent"
@@ -217,7 +233,7 @@ export default function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25 }}
             >
-              и верстает по макету
+              {text.heroSecond}
             </motion.span>
           </h1>
           <motion.p
@@ -226,7 +242,7 @@ export default function Hero() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.45 }}
           >
-            Cappy Bridge даёт Claude Code и любому MCP-агенту прямой доступ к открытому файлу Figma:            собрать экран из вашей дизайн-системы, перенести макет в код и сверить результат с макетом.
+            {text.heroBody}
           </motion.p>
           <div className="flex flex-col gap-[14px] sm:flex-row" data-figma-id="1:1771">
             <a
@@ -234,7 +250,7 @@ export default function Hero() {
               data-figma-id="1:1772"
               className="group flex items-center justify-center gap-[10px] rounded-xl bg-accent px-7 py-[17px] shadow-[0_12px_32px_#E8804A55] transition-transform hover:-translate-y-0.5"
             >
-              <span className="text-[17px] font-bold leading-[1.21] text-dark">Установить</span>
+              <span className="text-[17px] font-bold leading-[1.21] text-dark">{text.install}</span>
               <span className="transition-transform group-hover:translate-x-1">
                 <Icon name="arrow" color="#15110D" size={18} />
               </span>
@@ -244,7 +260,7 @@ export default function Hero() {
               data-figma-id="1:1777"
               className="rounded-xl border border-line bg-[#1D1711] px-7 py-[17px] text-[17px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted"
             >
-              Смотреть на GitHub
+              {text.github}
             </a>
           </div>
           <PeekingCapybara className="bottom-0 right-[7%]" size={260} mirror />
@@ -273,7 +289,6 @@ export default function Hero() {
             </Window>
             <DiffBadge />
           </div>
-          <CapybaraNote text="Сверила — почти совпало!" side="right" className="bottom-3 right-[22%]" size={96} tilt={6} />
         </div>
       </div>
     </header>

@@ -98,6 +98,12 @@ const iconPaths: Record<string, ReactNode> = {
     </>
   ),
   check: <path d="M20 6 9 17l-5-5" />,
+  terminal: (
+    <>
+      <path d="m4 17 6-6-6-6" />
+      <path d="M12 19h8" />
+    </>
+  ),
 };
 
 export function Icon({ name, color, size = 22 }: { name: keyof typeof iconPaths; color: string; size?: number }) {
