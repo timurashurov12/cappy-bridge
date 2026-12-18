@@ -1,135 +1,138 @@
 ---
 name: cappy-bridge
-description: "Работа с открытым файлом Figma через мост Cappy Bridge (инструменты figma_status, figma_components, figma_build, figma_call, figma_batch, figma_export). Использовать, когда нужно нарисовать экран, прочитать, создать или изменить что-то в Figma: узлы, тексты, переменные, стили, страницы, экспорт картинок."
+description: "Work with the file open in Figma through the Cappy Bridge (tools figma_status, figma_components, figma_build, figma_call, figma_batch, figma_export). Use it to draw screens in Figma, to build a layout 1:1 into code, and to read, create or change anything in Figma — nodes, text, variables, styles, pages, image export."
 ---
 
 # Cappy Bridge
 
-Мост выполняет операции Plugin API в файле, открытом в Figma Desktop. Код не пересылается —
-только операции с JSON-аргументами.
+The bridge runs Plugin API operations in the file open in Figma Desktop. No code is sent —
+only operations with JSON arguments.
 
-## Перед работой
+## Before you start
 
-1. `figma_status`. Если `pluginAlive: false` — попросите пользователя открыть нужный файл в Figma
-   и запустить плагин **Cappy Bridge** (Plugins → Development). Ключ плагин помнит сам; если просит — `/cappy-bridge:key` кладёт его в буфер обмена.
-2. Если открыто несколько файлов, передавайте `session` — часть названия файла.
-3. Перед крупной правкой — `checkpoint` с понятным названием: это точка отката в истории версий.
+1. `figma_status`. If `pluginAlive: false`, ask the user to open the file in Figma and run the
+   **Cappy Bridge** plugin (Plugins → Development). The plugin remembers its key; if it asks for one,
+   `/cappy-bridge:key` puts it on the clipboard.
+2. If several files are open, pass `session` — part of the file name.
+3. Before a large change — `checkpoint` with a clear title: a restore point in the version history.
 
-## Адреса (`target`, `parent`, `scope`)
+## Addresses (`target`, `parent`, `scope`)
 
-`id:12:34` · `id:12:34.children` · `page` (текущая) · `page:Имя` · `root` · `figma.variables` ·
-`$имя` (ссылка из прошлого шага batch).
+`id:12:34` · `id:12:34.children` · `page` (current) · `page:Name` · `root` · `figma.variables` ·
+`$name` (a reference from an earlier batch step).
 
-## $-обёртки в значениях
+## $-wrappers in values
 
-| Обёртка | Что даёт |
+| Wrapper | Gives |
 |---|---|
-| `{"$rgb":"#D4AF37"}`, `{"$rgba":"#D4AF3780"}` | цвет |
-| `{"$paint":{"color":"#FFF","var":"app/bg"}}` | заливка; с `var` — связана с переменной |
-| `{"$paint":{"gradient":{"angle":90,"stops":[{"pos":0,"color":"#000"}]}}}` | градиент |
-| `{"$node":"12:34"}`, `{"$page":"Имя"}` | узел, страница |
-| `{"$var":"Набор::имя"}`, `{"$collection":"имя"}` | переменная, набор переменных |
-| `{"$mode":{"collection":"App","mode":"Dark"}}` | id режима |
-| `{"$font":["Inter","Regular"]}` | шрифт, загружается сам |
-| `{"$ref":"имя"}` | результат шага `as: "имя"` |
+| `{"$rgb":"#D4AF37"}`, `{"$rgba":"#D4AF3780"}` | color |
+| `{"$paint":{"color":"#FFF","var":"app/bg"}}` | fill; with `var` — bound to a variable |
+| `{"$paint":{"gradient":{"angle":90,"stops":[{"pos":0,"color":"#000"}]}}}` | gradient |
+| `{"$node":"12:34"}`, `{"$page":"Name"}` | node, page |
+| `{"$var":"Collection::name"}`, `{"$collection":"name"}` | variable, variable collection |
+| `{"$mode":{"collection":"App","mode":"Dark"}}` | mode id |
+| `{"$font":["Inter","Regular"]}` | font, loaded automatically |
+| `{"$ref":"name"}` | result of the step with `as: "name"` |
 | `{"$bytes":"base64"}` | Uint8Array |
 
-## Операции
+## Operations
 
-- **hello** — файл, страницы, список операций.
-- **get** `{target, props?, depth?}` — свойства узла или объекта `figma.*`.
-- **set** `{target, props}` — записать свойства. `fontName` и `characters` ставятся первыми, шрифты грузятся сами.
-- **call** `{target, method, args?, as?, keep?, quiet?}` — любой метод: `{"target":"figma","method":"createFrame"}`,
+- **hello** — file, pages, list of operations.
+- **get** `{target, props?, depth?}` — properties of a node or a `figma.*` object.
+- **set** `{target, props}` — write properties. `fontName` and `characters` go first; fonts load automatically.
+- **call** `{target, method, args?, as?, keep?, quiet?}` — any method: `{"target":"figma","method":"createFrame"}`,
   `{"target":"figma.variables","method":"getLocalVariableCollectionsAsync"}`.
-- **create** `{type, name?, resize?:[w,h], props?, parent?, after?, children?, as?}` — узел или целое дерево.
-  Типы: FRAME, TEXT, RECTANGLE, ELLIPSE, LINE, POLYGON, STAR, VECTOR, COMPONENT, SECTION, PAGE, SVG (`svg`),
-  INSTANCE (`component`). `after` — свойства, которым нужен родитель (например `layoutSizingHorizontal`).
-- **find** `{scope?: "page"|"file"|адрес, types?, name? (regex), where?, fields?, limit?, pages?}`.
-  Список страниц файла — только с `pages: true` (или возьмите его из `hello`).
-- **tree** `{target?, depth? (2), fields?, limit?, noText?}` — дерево узла.
-- **spec** `{target, depth? (20), limit? (800), hidden?}` — всё для вёрстки узла 1 к 1, деревом:
-  `layout` (`dir`, `gap`, `padding` [t,r,b,l], `justify`, `align`, `wrap`; нет `gap` — 0, нет `justify`/`align` — MIN), `w`/`h`, `sizeH`/`sizeV`
-  (FIXED / HUG / FILL), `x`/`y` (только вне авто-лейаута или при `absolute`), `fills`, `strokes`,
-  `radius`, `effects`, `opacity`, `clip`, `text` (`chars`, `font`, `weight`, `size`, `lineHeight`,
-  `letterSpacing`, `color`, `align`; разные стили в одном тексте — `runs`), у экземпляров — `component` и `props`.
-  `vars` и `var` — имена переменных, `style` / `textStyle` — имена стилей: в коде использовать их как токены.
-  `asset: "svg"` — иконка, внутрь не раскрывается: выгрузить `figma_export` с `format: "SVG"`;
-  `asset: "image"` — картинка в заливке. Значения по умолчанию опущены.
-- **export** — используйте `figma_export`: PNG/JPG приходит картинкой прямо в ответе. `path` — ещё и сохранить
-  в файл (так же SVG и PDF, например иконки). Без `scale` длинная сторона — до 1600 px.
-- **checkpoint** `{title, description?}` — версия в истории файла.
-- **select** `{targets, show?}` — выделить и показать узлы.
-- **batch** — через `figma_batch`: `steps` = `[{"do":"create", ..., "as":"card"}, {"do":"set","target":"$card","props":{...}}]`.
-  `atomic: true` удаляет созданное при ошибке; правки существующих узлов не откатываются.
+- **create** `{type, name?, resize?:[w,h], props?, parent?, after?, children?, as?}` — a node or a whole tree.
+  Types: FRAME, TEXT, RECTANGLE, ELLIPSE, LINE, POLYGON, STAR, VECTOR, COMPONENT, SECTION, PAGE, SVG (`svg`),
+  INSTANCE (`component`). `after` — properties that need a parent (e.g. `layoutSizingHorizontal`).
+- **find** `{scope?: "page"|"file"|address, types?, name? (regex), where?, fields?, limit?, pages?}`.
+  The file's page list only with `pages: true` (or take it from `hello`).
+- **tree** `{target?, depth? (2), fields?, limit?, noText?}` — node tree.
+- **spec** `{target, depth? (20), limit? (800), hidden?}` — everything needed to build a node 1:1, as a tree:
+  `layout` (`dir`, `gap`, `padding` [t,r,b,l], `justify`, `align`, `wrap`; no `gap` — 0, no `justify`/`align` — MIN),
+  `w`/`h`, `sizeH`/`sizeV` (FIXED / HUG / FILL), `x`/`y` (only outside auto layout or with `absolute`), `fills`,
+  `strokes`, `radius`, `effects`, `opacity`, `clip`, `text` (`chars`, `font`, `weight`, `size`, `lineHeight`,
+  `letterSpacing`, `color`, `align`; mixed styles in one text — `runs`), instances have `component` and `props`.
+  `vars` and `var` are variable names, `style` / `textStyle` are style names: use them as tokens in code.
+  `asset: "svg"` — an icon, not expanded: export it with `figma_export` and `format: "SVG"`;
+  `asset: "image"` — an image fill. Default values are omitted.
+- **export** — use `figma_export`: PNG/JPG comes back as an image in the response. `path` also saves it to a file
+  (SVG and PDF too, e.g. icons). Without `scale` the long side is up to 1600 px.
+- **checkpoint** `{title, description?}` — a version in the file history.
+- **select** `{targets, show?}` — select and show nodes.
+- **batch** — via `figma_batch`: `steps` = `[{"do":"create", ..., "as":"card"}, {"do":"set","target":"$card","props":{...}}]`.
+  `atomic: true` removes what was created on error; edits to existing nodes are not rolled back.
 
-## Рисовать экраны — figma_build
+## Drawing screens — figma_build
 
-Экран или блок — одним вызовом, деревом в короткой записи, похожей на CSS. Всё создаётся одним
-заданием (при ошибке ничего не остаётся), новый экран встаёт справа от остальных, в ответе —
-картинка и карта узлов с id (по ним потом правят через `set`).
+A screen or block in one call, as a tree in a short CSS-like notation. Everything is created in one
+job (nothing is left behind on error), a new screen is placed to the right of the others, and the
+response has a picture and a map of nodes with ids (use them to edit later with `set`).
 
 ```json
-{"tree": {"name": "Вход", "width": 390, "height": 844, "layout": "column", "padding": [64, 24], "gap": 24,
+{"tree": {"name": "Sign in", "width": 390, "height": 844, "layout": "column", "padding": [64, 24], "gap": 24,
   "fill": "#F6F4EF", "children": [
-    {"text": "С возвращением", "size": 28, "weight": 700, "color": "#1C1B19"},
+    {"text": "Welcome back", "size": 28, "weight": 700, "color": "#1C1B19"},
     {"layout": "row", "width": "fill", "height": 52, "align": "center", "crossAlign": "center",
      "fill": "Brand::brand/gold", "radius": "Radius::radius/md",
-     "children": [{"text": "Войти", "size": 16, "weight": 600, "color": "#FFFFFF"}]}]}}
+     "children": [{"text": "Sign in", "size": 16, "weight": 600, "color": "#FFFFFF"}]}]}}
 ```
 
-- `type`: frame | text | rect | ellipse | line | svg | instance. По умолчанию — text, если есть `text`, иначе frame.
-- Размер: `width`/`height` — число, `"fill"` (растянуть в родителе с layout) или `"hug"`. Рамка с
-  layout без размера — по содержимому; текст без ширины растёт сам, с шириной — переносится.
-- Раскладка: `layout` row|column, `gap` (число или `"auto"` — раздвинуть), `padding` n | [в, г] | [в, п, н, л],
+- `type`: frame | text | rect | ellipse | line | svg | instance. Default: instance if there is `component`,
+  text if there is `text`, otherwise frame.
+- Size: `width`/`height` — a number, `"fill"` (stretch inside a parent with layout) or `"hug"`. A frame with
+  layout and no size hugs its content; text without a width grows, with a width it wraps.
+- Layout: `layout` row|column, `gap` (number or `"auto"` — space between), `padding` n | [v, h] | [t, r, b, l],
   `align` start|center|end|between, `crossAlign` start|center|end|baseline, `wrap`.
-- Вид: `fill`, `stroke` (+`strokeWidth`), `radius` (n | [лв, пв, пн, лн]), `opacity`, `clip`,
+- Look: `fill`, `stroke` (+`strokeWidth`), `radius` (n | [tl, tr, br, bl]), `opacity`, `clip`,
   `shadow` {x, y, blur, spread, color, inset}, `absolute` + `x`/`y`.
-- Текст: `text`, `font` (Inter), `weight` (700 или "Bold"), `size`, `lineHeight` (n | "150%" | "auto"),
+- Text: `text`, `font` (Inter), `weight` (700 or "Bold"), `size`, `lineHeight` (n | "150%" | "auto"),
   `letterSpacing` (n | "2%"), `color`, `textAlign`.
-- Токены: цвет — `"Набор::имя"` вместо `#hex`; `gap`, `padding`, `radius`, `size`, `opacity` тоже
-  принимают `"Набор::имя"`. Имена — из `figma_tokens` (format json). Если в файле есть токены — рисуйте на них.
-- Компоненты файла: `{"component": "Club/Кнопка", "variant": {"Вид": "Основная"}, "text": "Войти", "width": "fill"}`.
-  `variant` — значения вариантов (недостающие — по умолчанию), `properties` — свойства компонента
-  (текст, да/нет), `text` — заменить первый текст внутри, `texts` {"Имя слоя": "…"} — тексты по слоям.
-- Стили файла: у текста `"style": "Text/H1"` вместо font/size/weight; у рамки `fillStyle`, `effectStyle`.
-- Всё прочее — `props` с любыми свойствами Plugin API как есть ($-обёртки работают).
-- `parent: "id:12:34"` — вставить внутрь существующего узла.
+- Tokens: a color can be `"Collection::name"` instead of `#hex`; `gap`, `padding`, `radius`, `size`, `opacity`
+  also accept `"Collection::name"`. Names come from `figma_tokens` (format json). If the file has tokens, draw with them.
+- File components: `{"component": "Button", "variant": {"Kind": "Primary"}, "text": "Sign in", "width": "fill"}`.
+  `variant` — variant values (missing ones use the default), `properties` — component properties
+  (text, boolean), `text` — replace the first text inside, `texts` {"Layer name": "…"} — texts by layer.
+- File styles: text gets `"style": "Text/H1"` instead of font/size/weight; frames get `fillStyle`, `effectStyle`.
+- Anything else — `props` with any Plugin API properties as is ($-wrappers work).
+- `parent: "id:12:34"` — insert into an existing node.
 
-Порядок: `figma_components` (что уже есть: компоненты, варианты, стили) и `figma_tokens` (json) →
-`figma_build` из готовых компонентов, стилей и переменных → посмотреть картинку → поправить через
-`set` по id из карты или пересобрать. Рисовать с нуля — только то, чего в файле нет.
+Order: `figma_components` (what already exists: components, variants, styles) and `figma_tokens` (json) →
+`figma_build` from existing components, styles and variables → look at the picture → fix with `set`
+by id from the map, or rebuild. Draw from scratch only what the file does not have.
 
-## Инструменты сверх операций
+## Tools beyond operations
 
-- **figma_selection** — что выделено в Figma. «Сверстай вот это» → id отсюда, без поиска по имени.
-- **figma_tokens** `{format?: "css"|"json", path?}` — все переменные (по наборам и режимам), текстовые
-  стили, тени, стили заливок. CSS: переменная «Набор::имя» → `--набор-имя` (латиница/кириллица в
-  нижнем регистре, остальное — дефисы), текстовый стиль → класс `.text-<имя>`, тень → `--shadow-<имя>`.
-  Набор с несколькими режимами: первый — `:root`, остальные — `[data-<набор>="<режим>"]`.
-  Делается один раз на проект; дальше `vars` из `spec` переводятся в эти переменные.
-- **figma_assets** `{target, dir, format?, scale?}` — все ассеты узла в папку: `asset: svg` → SVG,
-  `image` → PNG. Одинаковые — одним файлом, имена латиницей по компоненту. Ответ: какой узел в каком файле.
+- **figma_selection** — what is selected in Figma. "Build this one" → take the id from here, don't search by name.
+- **figma_tokens** `{format?: "css"|"json", path?}` — all variables (by collection and mode), text styles,
+  shadows, paint styles. CSS: variable "Collection::name" → `--collection-name` (Latin/Cyrillic lowercased,
+  everything else → hyphens), text style → class `.text-<name>`, shadow → `--shadow-<name>`.
+  A collection with several modes: the first is `:root`, the others `[data-<collection>="<mode>"]`.
+  Done once per project; after that, `vars` from `spec` map to these variables.
+- **figma_assets** `{target, dir, format?, scale?}` — all assets of a node into a folder: `asset: svg` → SVG,
+  `image` → PNG. Identical ones become one file, names in Latin after the component. The response says which
+  node went to which file.
 - **figma_compare** `{target, image? | url?, width?, height?, scale?, threshold?, background?}` —
-  картинка «макет | результат | отличия» и список областей с отличиями, у каждой — узел макета.
-  `url` — страница, где свёрстан только этот блок; снимок делает Chrome без окна, окно по размеру узла.
+  a "design | result | differences" picture and a list of differing regions, each with its design node.
+  `url` — a page with only this block on it; Chrome takes a headless screenshot at the node's size.
 
-## Вёрстка по макету 1 к 1
+## Building a layout 1:1
 
-0. Один раз на проект: `figma_tokens` в CSS-файл проекта.
-1. `figma_export` блока — посмотреть, что верстаем. `figma_assets` блока — все иконки и картинки в папку ассетов.
-2. `spec` блока — точные значения. Не угадывать отступы, размеры и цвета по картинке.
-3. Переменные (`vars`, `var`) и стили (`style`, `textStyle`) → токены проекта; голые числа —
-   только где привязки нет.
-4. `asset: "svg"` → выгрузить иконки в SVG в проект.
-5. Сверстать и прогнать `figma_compare`. Каждая область с отличием названа узлом макета —
-   снять `spec` этого узла и исправить конкретное значение, а не переделывать вслепую.
-   Повторять, пока отличий не останется (сглаживание шрифтов даёт мелкий шум — это нормально).
+0. Once per project: `figma_tokens` into the project's CSS file.
+1. `figma_export` the block to see what you are building. `figma_assets` the block — all icons and images into the assets folder.
+2. `spec` the block — exact values. Do not guess spacing, sizes or colors from the picture.
+3. Variables (`vars`, `var`) and styles (`style`, `textStyle`) → project tokens; raw numbers only where
+   nothing is bound.
+4. `asset: "svg"` → export icons as SVG into the project.
+5. Build it and run `figma_compare`. Every differing region is named after a design node — take the `spec`
+   of that node and fix the specific value instead of redoing things blindly.
+   Repeat until no differences remain (font antialiasing gives small noise — that's fine).
 
-## Приёмы
+## Tips
 
-- Начинайте с `tree` или `find` с `fields` и небольшим `depth` — ответы большие.
-- Много правок — одним `figma_batch`, а не десятком `figma_call`.
-- Новый экран или блок — `figma_build`, а не `figma_batch` по шагам.
-- Вёрстка по макету: `figma_export` макета перед работой и после — сверять глазами с тем, что
-  получилось в коде, а не угадывать.
-- Ошибка приходит текстом с номером шага (`шаг 3 (set): …`) — исправьте шаг и повторите.
+- Start with `tree` or `find` with `fields` and a small `depth` — responses are large.
+- Many edits — one `figma_batch`, not a dozen `figma_call`.
+- A new screen or block — `figma_build`, not `figma_batch` step by step.
+- Building a layout: `figma_export` the design before and after — compare by eye with what the code
+  produced instead of guessing.
+- Errors come back as text with the step number (`шаг 3 (set): …`) — fix that step and retry.
