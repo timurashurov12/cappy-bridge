@@ -70,3 +70,8 @@ pub fn string_field<'a>(value: &'a Value, key: &str) -> &'a str {
 pub fn array_field<'a>(value: &'a Value, key: &str) -> &'a [Value] {
     value.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
 }
+
+/// JSON с отступом в два пробела — для чужих файлов настроек, как их пишут сами приложения.
+pub fn pretty_two_spaces(value: &Value) -> String {
+    serde_json::to_string_pretty(value).unwrap_or_default()
+}

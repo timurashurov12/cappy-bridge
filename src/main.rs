@@ -7,13 +7,16 @@
 //!   cappy tree id:12:34 --depth 3
 //!   cappy export id:12:34 out.png --scale 2 [--format PNG]
 //!   cappy checkpoint "перед сборкой"
-//!   cappy key                 путь к файлу ключа
+//!   cappy key [--copy]        путь к файлу ключа; --copy — ключ в буфер обмена
+//!   cappy install [app…|all]  подключить мост к Cursor, Claude Desktop, VS Code и др.
+//!   cappy uninstall <app…>    отключить
 //!   cappy version
 
 mod build;
 mod client;
 mod design_system;
 mod img;
+mod install;
 mod mcp;
 mod server;
 mod token;
@@ -22,7 +25,7 @@ mod util;
 
 use serde_json::{json, Value};
 
-const USAGE: &str = "команды: mcp | serve | ping | sessions | hello | call <op> [json] | tree [цель] [--depth N] | export <цель> <файл> [--scale N] [--format PNG] | checkpoint <название> | key | version";
+const USAGE: &str = "команды: mcp | serve | ping | sessions | hello | call <op> [json] | tree [цель] [--depth N] | export <цель> <файл> [--scale N] [--format PNG] | checkpoint <название> | key [--copy] | install [приложение…|all] | uninstall <приложение…> | version";
 
 fn main() {
     let mut arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -88,7 +91,10 @@ fn main() {
             Ok(json!({"saved": path}))
         })(),
         "checkpoint" => call("checkpoint", json!({"title": rest.first()})),
-        "key" => Ok(json!({"file": token::token_file().display().to_string()})),
+        "key" if rest.iter().any(|argument| argument == "--copy") => install::copy_key(),
+        "key" => Ok(json!({"file": token::token_file().display().to_string(), "copy": "cappy key --copy"})),
+        "install" => install::install(rest),
+        "uninstall" => install::uninstall(rest),
         "version" | "--version" | "-V" => Ok(json!(env!("CARGO_PKG_VERSION"))),
         _ => {
             eprintln!("{USAGE}");

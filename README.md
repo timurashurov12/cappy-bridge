@@ -20,6 +20,7 @@
   <a href="#быстрый-старт">Быстрый старт</a> ·
   <a href="#инструменты-claude-code">Инструменты</a> ·
   <a href="#команды">Команды</a> ·
+  <a href="#другие-приложения">Другие приложения</a> ·
   <a href="#как-устроено">Как устроено</a>
 </p>
 
@@ -70,6 +71,30 @@
 
 - выделите блок в Figma и напишите `/cappy-bridge:build` — Claude сверстает его в вашем проекте;
 - «Нарисуй в Figma экран входа из компонентов этого файла» — Claude соберёт экран сам.
+
+## Другие приложения
+
+Мост работает по MCP, поэтому подходит не только для Claude Code: Claude Desktop, Cursor,
+Windsurf, VS Code, Gemini CLI, Codex CLI.
+
+1. Скачайте `cappy` для своей системы со страницы [Releases](https://github.com/timurashurov12/cappy-bridge/releases)
+   (на Mac и Linux — `chmod +x`).
+2. Подключите мост к приложениям — `cappy` сам впишет себя в их настройки:
+
+```bash
+cappy install            # какие приложения есть и где мост уже подключён
+cappy install cursor     # или claude-desktop, windsurf, vscode, gemini, codex, all
+```
+
+3. Ключ для плагина Figma — `cappy key --copy`, дальше как в шаге 3 быстрого старта.
+4. Перезапустите приложение.
+
+`cappy install` копирует себя в `~/.cappy-bridge/bin` и прописывает этот путь; старые настройки
+сохраняет рядом с расширением `.bak`. Файлы настроек с комментариями не трогает — тогда
+`cappy install --print` покажет, что вписать вручную. Отключить — `cappy uninstall cursor`.
+
+Агент в любом приложении получает при подключении короткую инструкцию, команды build, compare,
+tokens, spec (как MCP prompts) и полное руководство — ресурс `cappy://skill`.
 
 ## Как устроено
 

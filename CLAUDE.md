@@ -11,6 +11,7 @@ One Rust binary `cappy` (`src/`) and a JavaScript Figma plugin (`plugin/`).
 - `src/tools.rs` — export, tokens, assets, compare; `src/build.rs` — figma_build;
   `src/design_system.rs` — components and styles by name.
 - `src/client.rs` — HTTP client; `src/token.rs` — key; `src/main.rs` — CLI.
+- `src/install.rs` — `cappy install <app>`: writes `cappy mcp` into other MCP apps' configs; `cappy key --copy`.
 - `bin/launch.sh` — started by the plugin: finds, downloads (Releases) or builds `cappy`.
 - `plugin/code.js` — operations (`OPS`) and $-wrappers; the list is in the file header.
 - `skills/cappy-bridge/SKILL.md` — how Claude uses the bridge (kept in English to save tokens).
