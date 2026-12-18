@@ -6,13 +6,14 @@
 
 <p align="center">
   <b>Из Figma в код — один в один.</b><br>
-  Плагин Claude Code: читает и правит открытый файл Figma,<br>верстает по макету и сверяет результат.
+  Плагин Claude Code: верстает по макету 1 к 1<br>и сам рисует экраны в открытом файле Figma.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-e8b04a" alt="MIT"></a>
+  <a href="https://github.com/timurashurov12/cappy-bridge/releases"><img src="https://img.shields.io/github/v/release/timurashurov12/cappy-bridge?color=c4874f&label=релиз" alt="Релиз"></a>
   <img src="https://img.shields.io/badge/Rust-один%20файл-b7410e" alt="Rust, один файл">
-    <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Плагин Claude Code">
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Плагин Claude Code">
 </p>
 
 <p align="center">
@@ -26,6 +27,11 @@
 
 ## Что умеет
 
+- **Рисует экраны.** Агент сам собирает экран в Figma одним вызовом — из компонентов,
+  стилей и переменных вашего файла, а не хардкодом. В ответ получает картинку и сразу
+  видит, что вышло.
+- **Знает дизайн-систему файла.** Компоненты с вариантами, текстовые стили, цвета и тени —
+  по именам, как они названы в Figma.
 - **Вёрстка 1 к 1.** `spec` отдаёт всё для вёрстки блока: раскладку, отступы, размеры, цвета
   и шрифты с именами токенов. `/cappy-bridge:build` верстает выделенный блок в вашем проекте.
 - **Токены в CSS.** Переменные, режимы (светлая и тёмная тема), текстовые стили и тени —
@@ -33,20 +39,18 @@
 - **Иконки и картинки пачкой.** Все SVG и PNG блока в папку проекта, без повторов.
 - **Сверка с макетом.** Картинка «макет | результат | отличия», и у каждого отличия —
   узел макета, который его вызвал.
-- **Правка макетов.** Создаёт и меняет узлы, переменные и стили, с откатом.
+- **Правка макетов.** Меняет узлы, переменные и стили; перед крупной правкой ставит точку отката.
 - **Любой файл.** Мост ничего не знает про конкретные проекты и работает со всем, что открыто в Figma.
-- **Без лимитов, один файл.** Работает локально через Plugin API, а не через Figma MCP.
+- **Локально и без лимитов.** Работает через Plugin API на вашем компьютере, а не через Figma MCP.
+  Мост — один файл без зависимостей.
 
 ## Быстрый старт
 
-Нужны Figma Desktop и [Rust](https://rustup.rs) — мост собирается сам при первом запуске
-(готовые файлы для Mac, Linux и Windows появятся в GitHub Releases).
+Нужны Figma Desktop и Claude Code. Мост под вашу систему (Mac, Linux, Windows) плагин скачает
+сам из [Releases](https://github.com/timurashurov12/cappy-bridge/releases) при первом запуске.
 
-**1. Плагин в Figma.** Скачайте репозиторий:
-
-```bash
-git clone https://github.com/timurashurov12/cappy-bridge.git
-```
+**1. Плагин в Figma.** Скачайте репозиторий — `git clone https://github.com/timurashurov12/cappy-bridge.git`
+или архив Source code со страницы [Releases](https://github.com/timurashurov12/cappy-bridge/releases).
 
 В Figma Desktop: Plugins → Development → Import plugin from manifest… →
 `cappy-bridge/plugin/manifest.json`.
@@ -62,7 +66,10 @@ git clone https://github.com/timurashurov12/cappy-bridge.git
 В первый раз выполните в Claude Code `/cappy-bridge:key` — ключ окажется в буфере обмена, —
 вставьте его в плагин и нажмите «Подключить». Это один раз на компьютер.
 
-**4. Готово.** Выделите блок в Figma и напишите `/cappy-bridge:build`.
+**4. Готово.** Например:
+
+- выделите блок в Figma и напишите `/cappy-bridge:build` — Claude сверстает его в вашем проекте;
+- «Нарисуй в Figma экран входа из компонентов этого файла» — Claude соберёт экран сам.
 
 ## Как устроено
 
@@ -125,6 +132,8 @@ Plugin API с JSON-аргументами.
 Без id берётся то, что выделено в Figma.
 
 ## Без Claude Code
+
+`cappy` — тот же файл, что скачивает плагин; отдельно — со страницы [Releases](https://github.com/timurashurov12/cappy-bridge/releases).
 
 ```bash
 cappy serve
