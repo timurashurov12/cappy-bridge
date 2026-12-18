@@ -115,6 +115,90 @@ fn tool_list() -> Value {
     ])
 }
 
+/// Выжимка скилла — для любого MCP-клиента: агент получает её при подключении.
+/// Полный текст — ресурс cappy://skill. На английском: так меньше токенов.
+const INSTRUCTIONS: &str = "Cappy Bridge runs Figma Plugin API operations in the file open in Figma Desktop.
+Start with figma_status; if pluginAlive is false, ask the user to run the Cappy Bridge plugin in Figma (Plugins → Development).
+If several files are open, pass session (part of the file name). Before large edits, figma_call checkpoint.
+Draw screens with figma_build: one call, a CSS-like tree (layout row|column, gap, padding, width/height number|fill|hug, fill, radius, text, size, weight, children).
+First call figma_components and figma_tokens (format json) and build from the file's components (component, variant, text), text styles (style) and variables (\"Collection::name\" for colors and numbers) instead of raw values.
+To build a design 1:1 in code: figma_selection or an id → figma_export to look → figma_call spec for exact values (vars/style are token names) → figma_assets for icons and images → figma_tokens to CSS once per project → build → figma_compare and fix each listed region until only noise is left.
+Addresses: id:12:34, page, page:Name, $ref. Many edits: one figma_batch. Full guide: resource cappy://skill.";
+
+const SKILL: &str = include_str!("../skills/cappy-bridge/SKILL.md");
+
+/// Команды плагина Claude Code (commands/*.md) — как MCP prompts для любого клиента.
+const PROMPTS: &[(&str, &str)] = &[
+    ("build", include_str!("../commands/build.md")),
+    ("compare", include_str!("../commands/compare.md")),
+    ("tokens", include_str!("../commands/tokens.md")),
+    ("spec", include_str!("../commands/spec.md")),
+];
+
+/// Шапка команды (description, argument-hint) и её текст.
+fn parse_command(source: &str) -> (String, String, String) {
+    let mut description = String::new();
+    let mut argument_hint = String::new();
+    let mut body = source;
+    if let Some(rest) = source.strip_prefix("---\n") {
+        if let Some((header, after)) = rest.split_once("\n---\n") {
+            body = after;
+            for line in header.lines() {
+                let (key, value) = line.split_once(": ").unwrap_or((line, ""));
+                let value = value.trim().trim_matches('"').to_string();
+                match key {
+                    "description" => description = value,
+                    "argument-hint" => argument_hint = value,
+                    _ => {}
+                }
+            }
+        }
+    }
+    (description, argument_hint, body.trim().to_string())
+}
+
+fn prompt_list() -> Value {
+    let prompts: Vec<Value> = PROMPTS
+        .iter()
+        .map(|(name, source)| {
+            let (description, argument_hint, _) = parse_command(source);
+            json!({
+                "name": name,
+                "description": description,
+                "arguments": [{"name": "arguments", "description": argument_hint, "required": false}],
+            })
+        })
+        .collect();
+    json!({"prompts": prompts})
+}
+
+fn prompt_get(params: &Value) -> Result<Value, String> {
+    let name = params.get("name").and_then(Value::as_str).unwrap_or("");
+    let (_, source) = PROMPTS.iter().find(|(prompt, _)| *prompt == name).ok_or_else(|| format!("нет команды {name}"))?;
+    let (description, _, body) = parse_command(source);
+    let arguments = params.pointer("/arguments/arguments").and_then(Value::as_str).unwrap_or("");
+    let text = body.replace("$ARGUMENTS", arguments);
+    Ok(json!({
+        "description": description,
+        "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+    }))
+}
+
+fn resource_list() -> Value {
+    json!({"resources": [{
+        "uri": "cappy://skill", "name": "Cappy Bridge guide", "mimeType": "text/markdown",
+        "description": "Full guide: operations, addresses, $-wrappers, figma_build notation, building layouts 1:1.",
+    }]})
+}
+
+fn resource_read(params: &Value) -> Result<Value, String> {
+    let uri = params.get("uri").and_then(Value::as_str).unwrap_or("");
+    if uri != "cappy://skill" {
+        return Err(format!("нет ресурса {uri}"));
+    }
+    Ok(json!({"contents": [{"uri": uri, "mimeType": "text/markdown", "text": SKILL}]}))
+}
+
 fn as_text(value: &Value, compact: bool) -> String {
     // spec — большое дерево: без отступов он вдвое короче, а читается так же.
     let text = if compact { value.to_string() } else { pretty(value) };
@@ -196,9 +280,21 @@ pub fn run() {
         match method.as_str() {
             "initialize" => write(json!({"jsonrpc": "2.0", "id": id, "result": {
                 "protocolVersion": params.get("protocolVersion").cloned().unwrap_or(json!("2025-06-18")),
-                "capabilities": {"tools": {}},
+                "capabilities": {"tools": {}, "prompts": {}, "resources": {}},
+                "instructions": INSTRUCTIONS,
                 "serverInfo": {"name": "cappy-bridge", "version": env!("CARGO_PKG_VERSION")}}})),
             "ping" => write(json!({"jsonrpc": "2.0", "id": id, "result": {}})),
+            "prompts/list" => write(json!({"jsonrpc": "2.0", "id": id, "result": prompt_list()})),
+            "prompts/get" => write(match prompt_get(&params) {
+                Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
+                Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32602, "message": e}}),
+            }),
+            "resources/list" => write(json!({"jsonrpc": "2.0", "id": id, "result": resource_list()})),
+            "resources/templates/list" => write(json!({"jsonrpc": "2.0", "id": id, "result": {"resourceTemplates": []}})),
+            "resources/read" => write(match resource_read(&params) {
+                Ok(result) => json!({"jsonrpc": "2.0", "id": id, "result": result}),
+                Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32602, "message": e}}),
+            }),
             "tools/list" => write(json!({"jsonrpc": "2.0", "id": id, "result": {"tools": tool_list()}})),
             "tools/call" => {
                 // каждый вызов — в своём потоке: долгий экспорт не держит остальные
