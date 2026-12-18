@@ -2,6 +2,20 @@
 
 Новые записи — сверху.
 
+## 2026-12-18 — плагин установлен и проверен в Claude Code
+
+- Маркетплейс добавлен из папки (`claude plugin marketplace add ~/Documents/projects/figma-bridge`),
+  плагин установлен для пользователя (`claude plugin install figma-bridge@figma-bridge`).
+- `.mcp.json` с `${CLAUDE_PLUGIN_ROOT:-.}` подключается и в папке проекта.
+
+Проверено на файле «JOWI App» из сессии Claude Code:
+- `figma_status`, `figma_call hello` — файл, страницы, 11 операций;
+- `figma_call tree` и `find` — дерево страницы и поиск по типам с `fields`;
+- `figma_batch atomic` с ошибкой на втором шаге — созданный фрейм удалён, ошибка с номером шага;
+- `figma_batch` — фрейм с автолейаутом, заливками и двумя текстами (`$paint`, `$font`, `$ref`);
+- `figma_export` PNG ×2 — картинка сохранена и открыта, отрисовка верная;
+- тестовый фрейм удалён через `call remove`, `find` подтвердил.
+
 ## 2026-12-18 — старый репозиторий удалён
 
 - `timurashurov12/figma` удалён с GitHub вместе с PR #1. Мост живёт только здесь.
