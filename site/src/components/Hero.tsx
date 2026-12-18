@@ -93,10 +93,10 @@ function LanguageSwitch() {
 
 const repository = "https://github.com/timurashurov12/cappy-bridge";
 
-function Nav() {
+export function Nav() {
   return (
     <nav
-      className="flex items-center justify-between px-5 py-[22px] md:px-10 xl:px-24"
+      className="mx-auto flex max-w-[1440px] items-center justify-between px-5 py-[22px] md:px-10 xl:px-24"
       data-figma-id="1:1750"
     >
       <a href="#top" className="flex items-center gap-3" data-figma-id="1:1751">
@@ -282,7 +282,6 @@ export default function Hero() {
   return (
     <header id="top" className="bg-dark" data-figma-id="1:1749">
       <div className="mx-auto max-w-[1440px]">
-        <Nav />
         <div
           className="relative flex flex-col items-center gap-6 px-5 pb-16 pt-14 text-center md:px-10 xl:px-40"
           data-figma-id="1:1764"

@@ -1,6 +1,23 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
-import { siClaude, siCursor, siGooglegemini, siWindsurf, type SimpleIcon } from "simple-icons";
+import {
+  siAlibabacloud,
+  siClaude,
+  siCline,
+  siCodebuddy,
+  siCursor,
+  siGithubcopilot,
+  siGooglegemini,
+  siJetbrains,
+  siKimi,
+  siOpencode,
+  siQwen,
+  siTrae,
+  siWarp,
+  siWindsurf,
+  siZedindustries,
+  type SimpleIcon,
+} from "simple-icons";
 import { text } from "../texts";
 import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraCutUrl, isStatic, showExtras } from "./shared";
 
@@ -26,37 +43,76 @@ function BrandIcon({ icon }: { icon: SimpleIcon }) {
   );
 }
 
+function AppPill({ name, icon, index }: { name: string; icon: ReactNode; index: number }) {
+  return (
+    <motion.span
+      className="flex items-center gap-2 rounded-full border border-border bg-white px-[18px] py-[10px] text-[16px] font-semibold leading-[1.21] text-ink"
+      initial={isStatic ? false : { opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      whileHover={isStatic ? undefined : { y: -3 }}
+      viewport={{ once: true }}
+      transition={{ delay: Math.min(index, 14) * 0.04 }}
+    >
+      {icon}
+      {name}
+    </motion.span>
+  );
+}
+
+const plug = <Icon name="plug" color="#7D6A55" size={18} />;
+
+/** Подключаются одной командой: `cappy install <app>`. */
+const installableApps: [string, ReactNode][] = [
+  ["Claude Code", <BrandIcon icon={siClaude} />],
+  ["Claude Desktop", <BrandIcon icon={siClaude} />],
+  ["Cursor", <BrandIcon icon={siCursor} />],
+  ["VS Code", <Icon name="code" color="#2F80D1" size={18} />],
+  ["Windsurf", <BrandIcon icon={siWindsurf} />],
+  ["Codex CLI", <Icon name="terminal" color="#1E160F" size={18} />],
+  ["Gemini CLI", <BrandIcon icon={siGooglegemini} />],
+];
+
+/** Подключаются вручную: строка `cappy mcp` в их настройках MCP-серверов. */
+const manualApps: [string, ReactNode][] = [
+  ["GitHub Copilot", <BrandIcon icon={siGithubcopilot} />],
+  ["JetBrains", <BrandIcon icon={siJetbrains} />],
+  ["Zed", <BrandIcon icon={siZedindustries} />],
+  ["Cline", <BrandIcon icon={siCline} />],
+  ["Roo Code", plug],
+  ["Continue", plug],
+  ["Kiro", plug],
+  ["Warp", <BrandIcon icon={siWarp} />],
+  ["opencode", <BrandIcon icon={siOpencode} />],
+  ["Goose", plug],
+  ["Trae", <BrandIcon icon={siTrae} />],
+  ["Qwen Code", <BrandIcon icon={siQwen} />],
+  ["Kimi CLI", <BrandIcon icon={siKimi} />],
+  ["CodeBuddy", <BrandIcon icon={siCodebuddy} />],
+  ["Tongyi Lingma", <BrandIcon icon={siAlibabacloud} />],
+  ["Cherry Studio", plug],
+];
+
 export function WorksWith() {
-  const apps: [string, ReactNode][] = [
-    ["Claude Code", <BrandIcon icon={siClaude} />],
-    ["Claude Desktop", <BrandIcon icon={siClaude} />],
-    ["Cursor", <BrandIcon icon={siCursor} />],
-    ["VS Code", <Icon name="code" color="#2F80D1" size={18} />],
-    ["Windsurf", <BrandIcon icon={siWindsurf} />],
-    ["Codex CLI", <Icon name="terminal" color="#1E160F" size={18} />],
-    ["Gemini CLI", <BrandIcon icon={siGooglegemini} />],
-  ];
   return (
     <section className="relative bg-cream" data-figma-id="1:1865">
       <PeekingCapybara className="-top-[111px] left-[6%]" size={180} />
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-[18px] px-5 py-10 md:px-10 xl:px-24">
         <span className="text-[15px] font-semibold leading-[1.21] text-muted">{text.worksWith}</span>
         <div className="flex flex-wrap justify-center gap-3" data-figma-id="1:1867">
-          {apps.map(([app, icon], index) => (
-            <motion.span
-              key={app}
-              className="flex items-center gap-2 rounded-full border border-border bg-white px-[18px] py-[10px] text-[16px] font-semibold leading-[1.21] text-ink"
-              initial={isStatic ? false : { opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              whileHover={isStatic ? undefined : { y: -3 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.05 }}
-            >
-              {icon}
-              {app}
-            </motion.span>
+          {installableApps.map(([name, icon], index) => (
+            <AppPill key={name} name={name} icon={icon} index={index} />
           ))}
         </div>
+        {showExtras && (
+          <>
+            <span className="pt-4 text-center text-[15px] font-semibold leading-[1.21] text-muted">{text.worksWithManual}</span>
+            <div className="flex max-w-[1180px] flex-wrap justify-center gap-3">
+              {manualApps.map(([name, icon], index) => (
+                <AppPill key={name} name={name} icon={icon} index={index} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

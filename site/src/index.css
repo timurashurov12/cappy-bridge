@@ -28,6 +28,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Якоря не прячутся под закреплённой шапкой. */
+  scroll-padding-top: 88px;
 }
 
 body {
