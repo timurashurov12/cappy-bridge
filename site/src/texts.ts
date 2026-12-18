@@ -35,7 +35,7 @@ const russian = {
   heroFirst: "Капибары не спешат.",
   heroSecond: "Но верстают быстро",
   heroBody:
-    "Cappy Bridge даёт Claude Code и любому MCP-агенту прямой доступ к открытому файлу Figma: собрать экран из вашей дизайн-системы, перенести макет в код и сверить результат с макетом.",
+    "Cappy Bridge — мост между вашим агентом и Figma. Claude Code или любой MCP-агент собирает экраны из вашей дизайн-системы, переносит макеты в код и сверяет результат — без суеты, как капибара.",
   stats: [
     ["11", "инструментов MCP"],
     ["MIT", "открытый код"],
@@ -127,7 +127,7 @@ const english: typeof russian = {
   heroFirst: "Capybaras never rush.",
   heroSecond: "But they build fast",
   heroBody:
-    "Cappy Bridge gives Claude Code and any MCP agent direct access to the file open in Figma: build a screen from your design system, turn a mockup into code and check the result against the mockup.",
+    "Cappy Bridge connects your agent to Figma. Claude Code or any MCP agent builds screens from your design system, turns mockups into code and checks the result — no fuss, like a capybara.",
   stats: [
     ["11", "MCP tools"],
     ["MIT", "open source"],

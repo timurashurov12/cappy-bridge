@@ -149,7 +149,7 @@ function Window({ title, light, children, figmaId }: { title: string; light?: bo
   return (
     <div
       data-figma-id={figmaId}
-      className={`flex h-[300px] w-full max-w-[380px] flex-col overflow-hidden rounded-[14px] border shadow-[0_24px_48px_#00000059] ${
+      className={`flex h-[300px] w-full max-w-[380px] flex-col overflow-hidden lg:w-[380px] lg:shrink-0 rounded-[14px] border shadow-[0_24px_48px_#00000059] ${
         light ? "border-border bg-white" : "border-line bg-panel"
       }`}
     >
@@ -297,7 +297,7 @@ export default function Hero() {
               {text.heroFirst}
             </motion.span>
             <motion.span
-              className="block text-accent"
+              className="mt-2 block text-accent lg:mt-6"
               initial={isStatic ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25 }}
@@ -355,7 +355,7 @@ export default function Hero() {
           <Connector label="figma_code" delay={0} />
           <CodeWindow />
           <Connector label="figma_compare" delay={0.8} />
-          <div className="relative h-[300px] w-full max-w-[380px]" data-figma-id="1:1840">
+          <div className="relative h-[300px] w-full max-w-[380px] lg:w-[380px] lg:shrink-0" data-figma-id="1:1840">
             <Window title="localhost:3000" light>
               <MiniPage appear />
             </Window>

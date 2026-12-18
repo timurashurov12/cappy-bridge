@@ -272,7 +272,7 @@ export function Directions() {
 
 function ComparePanel({ label, lines, highlight }: { label: string; lines: [number, number, string][]; highlight?: boolean }) {
   return (
-    <div className="flex h-[240px] flex-1 flex-col gap-3 rounded-2xl border border-border bg-white p-[22px]">
+    <div className="flex h-[240px] min-w-0 flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-white p-[22px]">
       <span className="text-[12px] font-bold leading-[1.21] tracking-[1px] text-muted">{label}</span>
       {lines.map(([width, height, color], index) => {
         const isDifference = highlight && color === "#EF5B4F";
@@ -316,7 +316,7 @@ export function Compare() {
             ))}
           </div>
         </Reveal>
-        <Reveal delay={0.15} className="flex flex-1 flex-col gap-[14px] rounded-3xl bg-[#F7EEE1] p-4 md:p-5" figmaId="1:1947">
+        <Reveal delay={0.15} className="flex min-w-0 flex-1 flex-col gap-[14px] rounded-3xl bg-[#F7EEE1] p-4 md:p-5" figmaId="1:1947">
           <div className="flex flex-col gap-[14px] sm:flex-row" data-figma-id="1:1948">
             <ComparePanel label={text.panels[0]} lines={[[170, 14, "#1E160F"], [130, 14, "#1E160F"], [190, 8, "#D9C9B1"], [90, 26, "#E8804A"]]} />
             <ComparePanel label={text.panels[1]} lines={[[170, 14, "#1E160F"], [130, 14, "#1E160F"], [190, 8, "#D9C9B1"], [96, 26, "#E8804A"]]} />
@@ -350,7 +350,7 @@ export function Features() {
   return (
     <section id="features" className="bg-dark" data-figma-id="1:1970">
       <div className={`relative mx-auto flex max-w-[1440px] flex-col items-center gap-5 ${sectionPadding}`}>
-        <Reveal className="flex flex-col items-center gap-[14px] pb-7 text-center" figmaId="1:1971">
+        <Reveal className="flex flex-col items-center gap-[14px] text-center" figmaId="1:1971">
           <Kicker color="#F2B544">{text.featuresKicker}</Kicker>
           <h2 className="m-0 text-[32px] font-extrabold leading-10 tracking-[-1.2px] text-light md:text-[48px] md:leading-[56px]">
             {text.featuresTitle}
@@ -438,7 +438,7 @@ function Terminal() {
           ))}
         </div>
       </div>
-      <div className="min-h-[240px] overflow-x-auto px-[26px] pb-7 pt-[22px]">
+      <div className="min-h-[220px] overflow-x-auto px-[26px] pb-7 pt-[22px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={tab}
