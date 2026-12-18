@@ -251,7 +251,7 @@ fn status() -> Value {
         .collect();
     json!({
         "apps": list,
-        "usage": "cappy install <app…> | cappy install all | cappy uninstall <app…> | cappy install --print",
+        "usage": "cappy install <app…> | cappy install all | cappy uninstall <app…> | cappy install --print | cappy install --self (только скопировать cappy в ~/.cappy-bridge/bin)",
         "claude-code": "в Claude Code мост ставится плагином: /plugin marketplace add timurashurov12/cappy-bridge",
     })
 }
@@ -274,6 +274,10 @@ fn pick<'a>(all: &'a [Application], names: &[String], only_installed: bool) -> R
 pub fn install(names: &[String]) -> Result<Value, String> {
     if names.is_empty() {
         return Ok(status());
+    }
+    if names.iter().any(|name| name == "--self") {
+        let binary = install_binary()?;
+        return Ok(json!({"cappy": binary.display().to_string()}));
     }
     if names.iter().any(|name| name == "--print") {
         let binary = home_directory().join(".cappy-bridge").join("bin").join("cappy");

@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-latest, target: aarch64-apple-darwin }
-          - { os: macos-latest, target: x86_64-apple-darwin }
+          # Обе версии для Mac — на одной машине: машин с macOS у GitHub мало, ждать двух дольше.
+          - { os: macos-latest, target: aarch64-apple-darwin, extra_target: x86_64-apple-darwin }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
           - { os: windows-latest, target: x86_64-pc-windows-msvc }
@@ -24,19 +24,25 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Rust
-        run: rustup target add ${{ matrix.target }}
+        run: rustup target add ${{ matrix.target }} ${{ matrix.extra_target }}
       - name: musl
         if: contains(matrix.target, 'musl')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - name: Сборка
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          for target in ${{ matrix.target }} ${{ matrix.extra_target }}; do
+            cargo build --release --locked --target "$target"
+          done
       - name: Файл для релиза
         shell: bash
         run: |
           extension=""
           [[ "${{ matrix.target }}" == *windows* ]] && extension=".exe"
           mkdir -p dist
-          cp "target/${{ matrix.target }}/release/cappy$extension" "dist/cappy-${{ matrix.target }}$extension"
+          for target in ${{ matrix.target }} ${{ matrix.extra_target }}; do
+            cp "target/$target/release/cappy$extension" "dist/cappy-$target$extension"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: cappy-${{ matrix.target }}

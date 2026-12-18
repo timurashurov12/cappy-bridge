@@ -20,6 +20,7 @@
   <a href="#быстрый-старт">Быстрый старт</a> ·
   <a href="#инструменты-claude-code">Инструменты</a> ·
   <a href="#команды">Команды</a> ·
+  <a href="#установить-через-агента">Через агента</a> ·
   <a href="#другие-приложения">Другие приложения</a> ·
   <a href="#как-устроено">Как устроено</a>
 </p>
@@ -71,6 +72,36 @@
 
 - выделите блок в Figma и напишите `/cappy-bridge:build` — Claude сверстает его в вашем проекте;
 - «Нарисуй в Figma экран входа из компонентов этого файла» — Claude соберёт экран сам.
+
+## Установить через агента
+
+Скажите своему агенту (Claude Code, Cursor, Codex…):
+
+> Установи Cappy Bridge по инструкции из https://github.com/timurashurov12/cappy-bridge#установить-через-агента
+
+**Для агента.** Выполни шаги по порядку, пользователя попроси только о шаге 3.
+
+1. Мост и подключение:
+   - **Claude Code** — плагином (мост скачается сам при первом запуске):
+     ```bash
+     claude plugin marketplace add timurashurov12/cappy-bridge
+     claude plugin install cappy-bridge@cappy-bridge
+     ```
+   - **Другое приложение** (Mac, Linux, Git Bash на Windows) — `cursor`, `claude-desktop`,
+     `windsurf`, `vscode`, `gemini` или `codex`:
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/timurashurov12/cappy-bridge/main/install.sh | sh -s -- cursor
+     ```
+     Если `cappy` сообщит, что файл настроек с комментариями, — впиши мост вручную по
+     `~/.cappy-bridge/bin/cappy install --print`.
+2. Плагин для Figma: `git clone https://github.com/timurashurov12/cappy-bridge.git` в папку,
+   которую пользователь не удалит (например `~/cappy-bridge`).
+3. Попроси пользователя: в Figma Desktop — Plugins → Development → Import plugin from manifest… →
+   `<папка>/plugin/manifest.json`, затем открыть нужный файл и запустить **Cappy Bridge**.
+4. Ключ: `~/.cappy-bridge/bin/cappy key --copy` (в Claude Code — `/cappy-bridge:key`). Ключ не
+   выводи в ответ. Попроси вставить его в окно плагина и нажать «Подключить», затем перезапустить
+   приложение-агента.
+5. Проверка после перезапуска: инструмент `figma_status` — `pluginAlive: true`.
 
 ## Другие приложения
 
