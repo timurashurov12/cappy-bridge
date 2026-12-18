@@ -4,8 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 declare const process: { env: Record<string, string | undefined> };
 
-// GitHub Pages отдаёт сайт по адресу /cappy-bridge/; Cloudflare Pages — от корня (там задан BASE_PATH=/).
+// Сайт на Cloudflare Pages отдаётся от корня; BASE_PATH — если нужен другой путь.
 export default defineConfig({
-  base: process.env.BASE_PATH ?? "/cappy-bridge/",
+  base: process.env.BASE_PATH ?? "/",
   plugins: [react(), tailwindcss()],
 });
