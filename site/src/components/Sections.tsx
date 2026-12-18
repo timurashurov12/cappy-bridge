@@ -21,7 +21,7 @@ import {
 import { text } from "../texts";
 import { siGithub } from "simple-icons";
 import { LanguageSwitch } from "./Hero";
-import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraCutUrl, capybaraUrl, isStatic, showExtras } from "./shared";
+import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraUrl, capybaraVariantUrl, isStatic, showExtras } from "./shared";
 
 const repository = "https://github.com/timurashurov12/cappy-bridge";
 const sectionPadding = "px-5 py-16 md:px-10 md:py-20 xl:px-24 xl:py-[104px]";
@@ -373,7 +373,7 @@ export function Features() {
             </Reveal>
           ))}
         </div>
-        <CapybaraNote text={text.featuresNote} className="bottom-0 right-10 xl:right-24" side="right" size={100} tilt={8} mirror />
+        <CapybaraNote text={text.featuresNote} className="bottom-0 right-10 xl:right-24" side="right" size={100} tilt={8} variant="palette" />
       </div>
     </section>
   );
@@ -514,7 +514,7 @@ export function Install() {
         <Reveal delay={0.15} className="flex min-w-0 flex-1">
           <Terminal />
         </Reveal>
-        <CapybaraNote text={text.installNote} className="bottom-0 right-10 xl:right-24" side="right" size={100} tilt={-8} />
+        <CapybaraNote text={text.installNote} className="bottom-0 right-10 xl:right-24" side="right" size={110} tilt={-8} variant="laptop" />
       </div>
     </section>
   );
@@ -537,7 +537,7 @@ export function Final() {
           {!isStatic && <span className="absolute top-[18%] size-[260px] rounded-full bg-accent/25 blur-3xl" />}
           {showExtras ? (
             <>
-              <img src={capybaraCutUrl} alt={text.mascot} className="relative h-[230px] w-auto md:h-[280px]" />
+              <img src={capybaraVariantUrl("coffee")} alt={text.mascot} className="relative h-[260px] w-auto md:h-[320px]" />
               <span className="-mt-3 h-4 w-[150px] rounded-[50%] bg-black/50 blur-md" />
             </>
           ) : (

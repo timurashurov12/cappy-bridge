@@ -12,6 +12,7 @@ export const isStatic =
 /** Капибары и второй ряд приложений теперь есть в макете — показываем всегда. */
 export const showExtras = true;
 
+export const capybaraVariantUrl = (variant: string) => `${import.meta.env.BASE_URL}capybara-${variant}.svg`;
 export const capybaraUrl = `${import.meta.env.BASE_URL}capybara.svg`;
 /** Капибара без моста и фона — для украшений по блокам. */
 export const capybaraCutUrl = `${import.meta.env.BASE_URL}capybara-cut.svg`;
@@ -158,7 +159,9 @@ export function CapybaraNote({
   size = 72,
   tilt = -8,
   mirror = false,
+  variant,
 }: {
+  variant?: "laptop" | "palette" | "coffee";
   text: string;
   className?: string;
   side?: "left" | "right";
@@ -183,9 +186,9 @@ export function CapybaraNote({
     >
       {side === "right" && bubble}
       <motion.img
-        src={capybaraCutUrl}
+        src={variant ? capybaraVariantUrl(variant) : capybaraCutUrl}
         alt=""
-        style={{ width: size * 0.72, height: size, transform: mirror ? "scaleX(-1)" : undefined }}
+        style={{ width: size * (variant ? 0.75 : 0.72), height: size, transform: mirror ? "scaleX(-1)" : undefined }}
         className="drop-shadow-[0_10px_14px_rgba(0,0,0,0.22)]"
         animate={isStatic ? undefined : { y: [0, -6, 0] }}
         transition={{ duration: 3.2, repeat: Infinity, ease: "easeInOut" }}
