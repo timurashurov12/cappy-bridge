@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" width="200" alt="Cappy Bridge — капибара на мостике">
+  <img src="assets/logo.png" width="200" alt="Cappy Bridge — капибара на мостике">
 </p>
 
 <h1 align="center">Cappy Bridge</h1>
