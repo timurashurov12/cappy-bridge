@@ -126,7 +126,7 @@ export function Nav() {
         <LanguageSwitch />
         <a
           href="#install"
-          className="whitespace-nowrap rounded-full bg-brown px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-white transition-transform hover:-translate-y-0.5"
+          className="hidden whitespace-nowrap rounded-full bg-brown px-[18px] sm:block py-[10px] text-[15px] font-semibold leading-[1.21] text-white transition-transform hover:-translate-y-0.5"
         >
           {text.install}
         </a>

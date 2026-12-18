@@ -436,19 +436,19 @@ function Terminal() {
       className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-panel shadow-[0_24px_56px_#2B1D1040]"
       data-figma-id="1:2038"
     >
-      <div className="flex items-center gap-[18px] bg-panel-2 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-[18px] gap-y-2 bg-panel-2 px-4 py-3">
         <div className="hidden gap-[7px] sm:flex">
           {["#FF5F57", "#FEBC2E", "#28C840"].map((color) => (
             <span key={color} className="size-[10px] rounded-full" style={{ background: color }} />
           ))}
         </div>
-        <div className="flex gap-[6px]">
+        <div className="flex flex-wrap gap-[6px]">
           {Object.keys(terminals).map((name) => (
             <button
               key={name}
               type="button"
               onClick={() => setTab(name)}
-              className={`cursor-pointer rounded-lg border-0 px-[14px] py-[7px] font-sans text-[13px] font-semibold leading-[1.21] transition-colors ${
+              className={`cursor-pointer whitespace-nowrap rounded-lg border-0 px-[12px] py-[7px] font-sans sm:px-[14px] text-[13px] font-semibold leading-[1.21] transition-colors ${
                 tab === name ? "bg-[#3A2D20] text-light" : "bg-transparent text-muted-light hover:text-light"
               }`}
             >
@@ -466,7 +466,7 @@ function Terminal() {
           </button>
         )}
       </div>
-      <div className="min-h-[220px] overflow-x-auto px-[26px] pb-7 pt-[22px]">
+      <div className="min-h-[220px] overflow-x-auto px-5 pb-7 pt-[22px] sm:px-[26px]">
         <AnimatePresence mode="wait">
           <motion.div
             key={tab}
@@ -482,7 +482,7 @@ function Terminal() {
               ) : (
                 <motion.span
                   key={index}
-                  className={`${line.kind === "prompt" ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre"} font-mono text-[15px] leading-[26px] ${lineColor[line.kind]}`}
+                  className={`${line.kind === "prompt" ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre-wrap sm:whitespace-pre"} font-mono text-[13px] sm:text-[15px] leading-[26px] ${lineColor[line.kind]}`}
                   initial={isStatic ? false : { opacity: 0, x: -6 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
