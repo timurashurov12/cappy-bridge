@@ -8,7 +8,7 @@
 //   set         записать свойства
 //   call        вызвать любой метод по пути (figma.createFrame, node.resize, …)
 //   create      создать узел, в том числе целым деревом с детьми
-//   find        найти узлы по типу, имени, свойствам
+//   find        найти узлы по типу, имени, свойствам (pages: true — ещё и список страниц)
 //   tree        дерево узла
 //   export      PNG / JPG / SVG / PDF узла в base64
 //   checkpoint  именованная версия в истории файла (точка отката)
@@ -24,7 +24,7 @@
 //   {"$font":["Inter","Regular"]}                → шрифт (загружается сам)
 //   {"$bytes":"base64"}                          → Uint8Array
 
-figma.showUI(__html__, { width: 300, height: 132 });
+figma.showUI(__html__, { width: 300, height: 190 });
 
 const VERSION = 2;
 const STORE = {};   // ссылки, которые пережили задание (keep: true)
@@ -348,8 +348,10 @@ OPS.find = async function (a, ctx) {
         Object.fromEntries(a.fields.map(k => [k, ser(n[k])]))) : ser(n));
     }
   }
-  return { count: found.length, truncated: found.length >= limit,
-           pages: figma.root.children.map(p => p.name), nodes: found };
+  const out = { count: found.length, truncated: found.length >= limit, nodes: found };
+  // Список страниц — только по запросу: он есть в hello и раздувает каждый ответ.
+  if (a.pages) out.pages = figma.root.children.map(p => p.name);
+  return out;
 };
 
 OPS.tree = async function (a, ctx) {

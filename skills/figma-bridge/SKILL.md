@@ -44,7 +44,8 @@ description: Работа с открытым файлом Figma через мо
 - **create** `{type, name?, resize?:[w,h], props?, parent?, after?, children?, as?}` — узел или целое дерево.
   Типы: FRAME, TEXT, RECTANGLE, ELLIPSE, LINE, POLYGON, STAR, VECTOR, COMPONENT, SECTION, PAGE, SVG (`svg`),
   INSTANCE (`component`). `after` — свойства, которым нужен родитель (например `layoutSizingHorizontal`).
-- **find** `{scope?: "page"|"file"|адрес, types?, name? (regex), where?, fields?, limit?}`.
+- **find** `{scope?: "page"|"file"|адрес, types?, name? (regex), where?, fields?, limit?, pages?}`.
+  Список страниц файла — только с `pages: true` (или возьмите его из `hello`).
 - **tree** `{target?, depth? (2), fields?, limit?, noText?}` — дерево узла.
 - **export** — используйте `figma_export`: он сразу сохраняет файл. Чтобы посмотреть результат, откройте PNG.
 - **checkpoint** `{title, description?}` — версия в истории файла.

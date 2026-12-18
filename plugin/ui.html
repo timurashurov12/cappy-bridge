@@ -13,6 +13,8 @@
     max-height: 70px; overflow: auto; }
   #state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   button.icon { flex: none; width: 26px; height: 26px; padding: 0; line-height: 1; }
+  #hint { font-size: 11px; opacity: .75; margin: 0 0 8px; }
+  #hint:empty { display: none; }
   body.mini { padding: 7px 10px; }
   body.mini .hide { display: none; }
   body.mini .row { margin: 0; }
@@ -21,6 +23,7 @@
   <button class="icon" id="mini" title="Свернуть">–</button></div>
 <div class="row hide"><input id="url" value="http://localhost:8788"><input id="token" placeholder="токен" style="max-width:90px"></div>
 <div class="row hide"><button class="go" id="go">Подключить</button><button id="stop">Отключить</button></div>
+<div id="hint" class="hide"></div>
 <div id="log" class="hide"></div>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -30,6 +33,14 @@
   const log = (t) => { lines.unshift(new Date().toLocaleTimeString() + ' ' + t); lines = lines.slice(0, 30);
     $('log').textContent = lines.join('\n'); };
   const set = (cls, text) => { $('dot').className = 'dot ' + (cls || ''); $('state').textContent = text; };
+  // Подсказка под полями: что делать, если не подключается.
+  const HINTS = {
+    token: 'Токен — в файле .bridge-token в папке figma-bridge. Скопируйте его сюда и нажмите «Подключить».',
+    down: 'Мост не запущен. Он поднимется сам, когда Claude Code обратится к Figma, '
+      + 'или запустите: docker compose up -d. Плагин переподключится сам.',
+  };
+  const hint = (k) => { $('hint').textContent = k ? HINTS[k] : '';
+    if (k && document.body.classList.contains('mini')) setMini(false); };
   const base = () => $('url').value.trim().replace(/\/+$/, '');
   const hdr = () => ({ 'x-token': $('token').value.trim(), 'content-type': 'application/json' });
 
@@ -38,13 +49,14 @@
     while (running) {
       try {
         const r = await fetch(base() + '/next?wait=25&sid=' + sid, { headers: hdr() });
-        if (r.status === 403) { running = false; set('', 'токен не подошёл'); return; }
+        if (r.status === 403) { running = false; set('', 'токен не подошёл'); hint('token'); return; }
+        hint(null);
         const job = await r.json();
         if (!job || !job.op) { set('on', 'на связи · заданий: ' + jobs); continue; }
         busyNow = true; set('busy', 'выполняю: ' + job.op); log('→ ' + job.op);
         await new Promise((resolve) => { pending = resolve; post({ type: 'job', id: job.id, op: job.op, args: job.args }); });
       } catch (e) {
-        set('', 'сервер недоступен'); await new Promise(r => setTimeout(r, 2000));
+        set('', 'мост не запущен · жду'); hint('down'); await new Promise(r => setTimeout(r, 2000));
       }
     }
   }
@@ -64,12 +76,13 @@
       if (m.url) $('url').value = m.url; $('token').value = m.token;
       if (m.mini) setMini(true, false);
       if (m.token) start();
+      else probe();
     } else if (m.type === 'hello') {
       try {
         const r = await fetch(base() + '/hello', { method: 'POST', headers: hdr(), body: JSON.stringify(Object.assign({ sid: sid }, m.info)) });
-        if (r.status === 403) { running = false; set('', 'токен не подошёл'); }
+        if (r.status === 403) { running = false; set('', 'токен не подошёл'); hint('token'); }
         else if (!busyNow) set('on', 'на связи · заданий: ' + jobs);
-      } catch (_) { set('', 'сервер недоступен'); }
+      } catch (_) { set('', 'мост не запущен · жду'); hint('down'); }
     } else if (m.type === 'job-result') {
       jobs++; log(m.ok ? '← готово' : '← ОШИБКА: ' + m.error);
       try { await fetch(base() + '/result', { method: 'POST', headers: hdr(), body: JSON.stringify(m) }); }
@@ -78,15 +91,23 @@
       if (pending) { const f = pending; pending = null; f(); }
     }
   };
+  // Без токена: /ping не требует токена — показываем, жив ли мост и что делать дальше.
+  async function probe() {
+    try {
+      const r = await fetch(base() + '/ping');
+      if (r.ok) { set('', 'мост на связи · нужен токен'); hint('token'); return; }
+    } catch (_) {}
+    set('', 'мост не запущен'); hint('down');
+  }
   $('go').onclick = start;
   $('stop').onclick = () => { running = false; set('', 'отключён'); };
-  // Свёрнуто: одна строка 264×40, развёрнуто: 300×132. Размер окна и вид меняются вместе,
+  // Свёрнуто: одна строка 264×40, развёрнуто: 300×190 (с местом под подсказку). Размер окна и вид меняются вместе,
   // в том числе при запуске: иначе окно открывалось бы большим с вёрсткой для маленького.
   function setMini(on, remember) {
     document.body.classList.toggle('mini', on);
     $('mini').textContent = on ? '▣' : '–';
     $('mini').title = on ? 'Развернуть' : 'Свернуть';
-    post({ type: 'resize', w: on ? 264 : 300, h: on ? 40 : 132 });
+    post({ type: 'resize', w: on ? 264 : 300, h: on ? 40 : 190 });
     if (remember !== false) post({ type: 'save-mini', mini: on });
   }
   $('mini').onclick = () => setMini(!document.body.classList.contains('mini'));
