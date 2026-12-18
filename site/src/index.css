@@ -1,11 +1,22 @@
 @import "tailwindcss";
 
+/* Тёмная тема: класс dark на <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Цвета и шрифты макета «Cappy Bridge — Landing v2». */
 @theme {
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "Roboto Mono", ui-monospace, monospace;
 
   --color-page: #fbf3e6;
+  --color-card: #ffffff;
+  --color-banner: #f5e6cf;
+  --color-banner-line: #e9d3b2;
+  --color-soft: #fbf4e8;
+  --color-soft-line: #d9c9b1;
+  --color-hover-line: #e2cba8;
+  --color-error-soft: #fdecea;
+  --color-cta: #5a3418;
   --color-brown: #5a3418;
   --color-violet: #8b5cf6;
   --color-dark: #15110d;
@@ -27,6 +38,31 @@
   --color-code-tag: #e9a06e;
   --color-code-attr: #7fb8f5;
   --color-code-comment: #7e6e58;
+}
+
+/* Тёмная тема — тёплая палитра макета «Landing v4 Dark». */
+.dark {
+  --color-page: #15110d;
+  --color-card: #211a13;
+  --color-border: #3a2e21;
+  --color-ink: #f8efe2;
+  --color-muted: #b3a28b;
+  --color-banner: #2a2118;
+  --color-banner-line: #4a3a2a;
+  --color-soft: #2a2118;
+  --color-soft-line: #5a4632;
+  --color-hover-line: #5a4632;
+  --color-error-soft: #3a1e1a;
+  --color-cta: #e8804a;
+  color-scheme: dark;
+}
+
+/* Изображение светлого макета остаётся светлым и в тёмной теме. */
+.dark .stay-light {
+  --color-card: #ffffff;
+  --color-border: #efe2ce;
+  --color-ink: #1e160f;
+  --color-muted: #7d6a55;
 }
 
 html {

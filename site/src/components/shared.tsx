@@ -171,7 +171,7 @@ export function CapybaraNote({
 }) {
   if (!showExtras) return null;
   const bubble = (
-    <span className="rounded-2xl rounded-bl-sm border border-border bg-white px-3 py-2 text-[13px] font-semibold leading-tight text-ink shadow-[0_8px_24px_rgba(138,90,28,0.16)]">
+    <span className="rounded-2xl rounded-bl-sm border border-border bg-card px-3 py-2 text-[13px] font-semibold leading-tight text-ink shadow-[0_8px_24px_rgba(138,90,28,0.16)]">
       {text}
     </span>
   );

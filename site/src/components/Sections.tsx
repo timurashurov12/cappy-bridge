@@ -48,7 +48,7 @@ function BrandIcon({ icon }: { icon: SimpleIcon }) {
 function AppPill({ name, icon, index }: { name: string; icon: ReactNode; index: number }) {
   return (
     <motion.span
-      className="flex items-center gap-2 rounded-full border border-border bg-white px-[18px] py-[10px] text-[16px] font-semibold leading-[1.21] text-ink"
+      className="flex items-center gap-2 rounded-full border border-border bg-card px-[18px] py-[10px] text-[16px] font-semibold leading-[1.21] text-ink"
       initial={isStatic ? false : { opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       whileHover={isStatic ? undefined : { y: -3 }}
@@ -70,7 +70,7 @@ const installableApps: [string, ReactNode][] = [
   ["Cursor", <BrandIcon icon={siCursor} />],
   ["VS Code", <Icon name="code" color="#2F80D1" size={18} />],
   ["Windsurf", <BrandIcon icon={siWindsurf} />],
-  ["Codex CLI", <Icon name="terminal" color="#1E160F" size={18} />],
+  ["Codex CLI", <Icon name="terminal" color="currentColor" size={18} />],
   ["Gemini CLI", <BrandIcon icon={siGooglegemini} />],
 ];
 
@@ -142,7 +142,7 @@ function DirectionCard({
     <Reveal
       delay={delay}
       figmaId={figmaId}
-      className="flex flex-1 flex-col gap-[18px] rounded-[28px] border border-border bg-white p-6 shadow-[0_12px_32px_#8A5A1C14] transition-shadow hover:shadow-[0_18px_44px_#8A5A1C26] md:p-10"
+      className="flex flex-1 flex-col gap-[18px] rounded-[28px] border border-border bg-card p-6 shadow-[0_12px_32px_#8A5A1C14] transition-shadow hover:shadow-[0_18px_44px_#8A5A1C26] md:p-10"
     >
       <span
         className="self-start rounded-full px-3 py-[6px] text-[13px] font-bold leading-[1.21] tracking-[1px]"
@@ -175,10 +175,10 @@ function DrawVisual() {
           </span>
         ))}
       </div>
-      <div className="flex w-full flex-col gap-3 rounded-[14px] border border-border bg-[#FBF4E8] p-5 sm:w-[250px]">
+      <div className="flex w-full flex-col gap-3 rounded-[14px] border border-border bg-soft p-5 sm:w-[250px]">
         <span className="h-3 w-[150px] rounded-md bg-ink" />
-        <span className="h-2 w-[210px] max-w-full rounded bg-[#D9C9B1]" />
-        <span className="h-2 w-[180px] rounded bg-[#D9C9B1]" />
+        <span className="h-2 w-[210px] max-w-full rounded bg-soft-line" />
+        <span className="h-2 w-[180px] rounded bg-soft-line" />
         <motion.span
           className="self-start rounded-[9px] bg-accent px-[18px] py-[9px] text-[13px] font-bold leading-[1.21] text-white"
           animate={isStatic ? undefined : { scale: [1, 1.06, 1] }}
@@ -206,10 +206,10 @@ function StackVisual() {
   }, [stacks.length]);
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <div className="flex w-full flex-col gap-3 rounded-[14px] border border-border bg-[#FBF4E8] p-5 sm:w-[220px]">
+      <div className="flex w-full flex-col gap-3 rounded-[14px] border border-border bg-soft p-5 sm:w-[220px]">
         <span className="text-[12px] font-bold leading-[1.21] tracking-[1px] text-muted">{text.design}</span>
         <span className="h-[10px] w-[120px] rounded-[5px] bg-ink" />
-        <span className="h-[7px] w-[160px] rounded bg-[#D9C9B1]" />
+        <span className="h-[7px] w-[160px] rounded bg-soft-line" />
         <span className="h-[22px] w-[70px] rounded-[7px] bg-accent" />
       </div>
       <span className="self-center rotate-90 sm:rotate-0">
@@ -271,13 +271,21 @@ export function Directions() {
 
 // ── Сверка ───────────────────────────────────────────────────
 
+/** Цвета макета → переменные темы, чтобы полоски не пропадали в тёмной теме. */
+const themeColor: Record<string, string> = {
+  "#1E160F": "var(--color-ink)",
+  "#D9C9B1": "var(--color-soft-line)",
+  "#E9DFD0": "var(--color-border)",
+  "#EFE6D8": "var(--color-border)",
+};
+
 function ComparePanel({ label, lines, highlight }: { label: string; lines: [number, number, string][]; highlight?: boolean }) {
   return (
-    <div className="flex h-[240px] min-w-0 flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-white p-[22px]">
+    <div className="flex h-[240px] min-w-0 flex-1 flex-col gap-3 overflow-hidden rounded-2xl border border-border bg-card p-[22px]">
       <span className="text-[12px] font-bold leading-[1.21] tracking-[1px] text-muted">{label}</span>
       {lines.map(([width, height, color], index) => {
         const isDifference = highlight && color === "#EF5B4F";
-        const style = { width, height, borderRadius: height / 2, background: color, maxWidth: "100%" };
+        const style = { width, height, borderRadius: height / 2, background: themeColor[color] ?? color, maxWidth: "100%" };
         return isDifference && !isStatic ? (
           <motion.span
             key={index}
@@ -317,13 +325,13 @@ export function Compare() {
             ))}
           </div>
         </Reveal>
-        <Reveal delay={0.15} className="flex min-w-0 flex-1 flex-col gap-[14px] rounded-3xl bg-[#F7EEE1] p-4 md:p-5" figmaId="1:1947">
+        <Reveal delay={0.15} className="flex min-w-0 flex-1 flex-col gap-[14px] rounded-3xl bg-soft p-4 md:p-5" figmaId="1:1947">
           <div className="flex flex-col gap-[14px] sm:flex-row" data-figma-id="1:1948">
             <ComparePanel label={text.panels[0]} lines={[[170, 14, "#1E160F"], [130, 14, "#1E160F"], [190, 8, "#D9C9B1"], [90, 26, "#E8804A"]]} />
             <ComparePanel label={text.panels[1]} lines={[[170, 14, "#1E160F"], [130, 14, "#1E160F"], [190, 8, "#D9C9B1"], [96, 26, "#E8804A"]]} />
             <ComparePanel label={text.panels[2]} highlight lines={[[170, 14, "#E9DFD0"], [130, 14, "#E9DFD0"], [190, 8, "#EFE6D8"], [96, 26, "#EF5B4F"]]} />
           </div>
-          <div className="flex items-center gap-3 rounded-xl bg-[#FDECEA] px-[18px] py-[14px]" data-figma-id="1:1967">
+          <div className="flex items-center gap-3 rounded-xl bg-error-soft px-[18px] py-[14px]" data-figma-id="1:1967">
             <span className="size-[10px] shrink-0 rounded-full bg-red" />
             <span className="font-mono text-[13px] leading-5 text-ink">{text.compareRegion}</span>
           </div>
@@ -360,7 +368,7 @@ export function Features() {
         <div className="grid w-full grid-cols-1 gap-5 pt-7 sm:grid-cols-2 lg:grid-cols-4">
           {features.map((feature, index) => (
             <Reveal key={feature.id} delay={(index % 4) * 0.08} figmaId={feature.id} className={`h-full ${feature.wide || feature.half ? "sm:col-span-2" : ""}`}>
-              <div className="group flex h-full items-end gap-5 rounded-[22px] border border-border bg-white p-7 shadow-[0_10px_28px_#8A5A1C12] transition-colors hover:border-[#E2CBA8]">
+              <div className="group flex h-full items-end gap-5 rounded-[22px] border border-border bg-card p-7 shadow-[0_10px_28px_#8A5A1C12] transition-colors hover:border-hover-line">
                <div className="flex flex-1 flex-col gap-[14px]">
                 <span
                   className="flex size-[46px] items-center justify-center rounded-xl transition-transform group-hover:-rotate-6 group-hover:scale-110"
@@ -529,7 +537,7 @@ export function Final() {
   return (
     <section className="relative bg-page" data-figma-id="1:2059">
       <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-10 md:px-10 xl:px-24 xl:pb-[104px]">
-        <Reveal className="flex flex-col items-center gap-8 rounded-[32px] border border-[#E9D3B2] bg-[#F5E6CF] px-8 py-8 text-center md:flex-row md:px-12 md:text-left">
+        <Reveal className="flex flex-col items-center gap-8 rounded-[32px] border border-banner-line bg-banner px-8 py-8 text-center md:flex-row md:px-12 md:text-left">
           <motion.img
             src={capybaraVariantUrl("relax")}
             alt={text.mascot}
@@ -544,7 +552,7 @@ export function Final() {
             <a
               href="#install"
               data-figma-id="1:2064"
-              className="group flex items-center justify-center gap-[10px] rounded-full bg-brown px-[30px] py-[17px] transition-transform hover:-translate-y-0.5"
+              className="group flex items-center justify-center gap-[10px] rounded-full bg-cta px-[30px] py-[17px] transition-transform hover:-translate-y-0.5"
             >
               <span className="text-[17px] font-bold leading-[1.21] text-white">{text.install}</span>
               <span className="transition-transform group-hover:translate-x-1">
@@ -554,7 +562,7 @@ export function Final() {
             <a
               href={`${repository}#readme`}
               data-figma-id="1:2069"
-              className="rounded-full border border-border bg-white px-[30px] py-[17px] text-center text-[17px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
+              className="rounded-full border border-border bg-card px-[30px] py-[17px] text-center text-[17px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
             >
               {text.documentation}
             </a>
@@ -596,9 +604,9 @@ export function Footer() {
             </p>
             <a
               href={repository}
-              className="flex items-center gap-[10px] rounded-full border border-border bg-white px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
+              className="flex items-center gap-[10px] rounded-full border border-border bg-card px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
             >
-              <svg viewBox="0 0 24 24" className="size-[18px]" fill="#1E160F" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden="true">
                 <path d={siGithub.path} />
               </svg>
               {text.github}

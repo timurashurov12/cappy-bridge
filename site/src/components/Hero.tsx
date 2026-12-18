@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { siGithub } from "simple-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Capybara, Icon, isStatic } from "./shared";
+import { Capybara, Icon, capybaraVariantUrl, isStatic } from "./shared";
 import { language, switchLanguage, text, type Language } from "../texts";
 
 /** Флаги рисуем сами: эмодзи-флаги Windows не показывает. */
@@ -30,6 +30,42 @@ function Flag({ option }: { option: Language }) {
 
 const languageNames: Record<Language, string> = { ru: "Русский", en: "English" };
 
+function initialDark() {
+  const saved = localStorage.getItem("theme");
+  return saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+export function ThemeSwitch() {
+  const [dark, setDark] = useState(initialDark);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
+  const toggle = () => {
+    localStorage.setItem("theme", dark ? "light" : "dark");
+    setDark(!dark);
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={dark ? text.themeLight : text.themeDark}
+      title={dark ? text.themeLight : text.themeDark}
+      className="flex size-[39px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-border bg-card text-ink transition-colors hover:border-muted"
+    >
+      <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {dark ? (
+          <>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+          </>
+        ) : (
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+        )}
+      </svg>
+    </button>
+  );
+}
+
 export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
@@ -53,7 +89,7 @@ export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
         aria-expanded={open}
         aria-label={languageNames[language]}
         onClick={() => setOpen((value) => !value)}
-        className="flex h-full cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] text-ink transition-colors hover:border-muted"
+        className="flex h-full cursor-pointer items-center gap-2 rounded-full border border-border bg-card px-3 py-[10px] font-sans text-[14px] font-semibold uppercase leading-[1.21] text-ink transition-colors hover:border-muted"
       >
         <Flag option={language} />
         {language}
@@ -69,7 +105,7 @@ export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className={`absolute right-0 ${upward ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"} z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-border bg-white p-1 shadow-[0_16px_40px_#5A341833]`}
+            className={`absolute right-0 ${upward ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"} z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-border bg-card p-1 shadow-[0_16px_40px_#5A341833]`}
           >
             {(["ru", "en"] as const).map((option) => (
               <li key={option} role="option" aria-selected={option === language}>
@@ -77,7 +113,7 @@ export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
                   type="button"
                   onClick={() => (option === language ? setOpen(false) : switchLanguage(option))}
                   className={`flex w-full cursor-pointer items-center gap-3 rounded-lg border-0 px-3 py-[9px] text-left font-sans text-[14px] font-medium leading-[1.21] transition-colors ${
-                    option === language ? "bg-[#F5E6CF] text-ink" : "bg-transparent text-muted hover:bg-page hover:text-ink"
+                    option === language ? "bg-banner text-ink" : "bg-transparent text-muted hover:bg-page hover:text-ink"
                   }`}
                 >
                   <Flag option={option} />
@@ -119,14 +155,15 @@ export function Nav() {
       <div className="flex gap-3" data-figma-id="1:1759">
         <a
           href={repository}
-          className="hidden whitespace-nowrap rounded-full border border-border bg-white px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted sm:block"
+          className="hidden whitespace-nowrap rounded-full border border-border bg-card px-[18px] py-[10px] text-[15px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted sm:block"
         >
           ★ GitHub
         </a>
+        <ThemeSwitch />
         <LanguageSwitch />
         <a
           href="#install"
-          className="hidden whitespace-nowrap rounded-full bg-brown px-[18px] sm:block py-[10px] text-[15px] font-semibold leading-[1.21] text-white transition-transform hover:-translate-y-0.5"
+          className="hidden whitespace-nowrap rounded-full bg-cta px-[18px] sm:block py-[10px] text-[15px] font-semibold leading-[1.21] text-white transition-transform hover:-translate-y-0.5"
         >
           {text.install}
         </a>
@@ -145,12 +182,22 @@ function Dots() {
   );
 }
 
+/** Тёмная тема: вместо светлой картинки — стикер капибары с тёплым свечением. */
+function NightCapybara({ className }: { className: string }) {
+  return (
+    <div className={`absolute hidden aspect-[0.95] dark:block ${className}`}>
+      <span className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,#E8804A40,transparent_70%)]" />
+      <img src={capybaraVariantUrl("laptop")} alt="" className="relative h-full w-full" />
+    </div>
+  );
+}
+
 function Window({ title, light, children, figmaId, className = "flex h-[300px] w-full max-w-[380px] lg:w-[380px] lg:shrink-0" }: { title: string; light?: boolean; children: ReactNode; figmaId?: string; className?: string }) {
   return (
     <div
       data-figma-id={figmaId}
       className={`${className} flex-col overflow-hidden rounded-[14px] border shadow-[0_24px_48px_#5A341826] ${
-        light ? "border-border bg-white" : "border-line bg-panel"
+        light ? "stay-light border-border bg-card" : "border-line bg-panel"
       }`}
     >
       <div className={`flex items-center gap-[14px] px-4 py-3 ${light ? "bg-[#F4EBDD]" : "bg-panel-2"}`}>
@@ -311,15 +358,15 @@ export default function Hero() {
             <a
               href={repository}
               data-figma-id="1:1777"
-              className="flex items-center justify-center gap-[10px] rounded-full border border-border bg-white px-[30px] py-[17px] text-[17px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
+              className="flex items-center justify-center gap-[10px] rounded-full border border-border bg-card px-[30px] py-[17px] text-[17px] font-semibold leading-[1.21] text-ink transition-colors hover:border-muted"
             >
-              <svg width={20} height={20} viewBox="0 0 24 24" fill="#1E160F" aria-hidden="true" className="shrink-0">
+              <svg width={20} height={20} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="shrink-0">
                 <path d={siGithub.path} />
               </svg>
               {text.github}
             </a>
           </div>
-          <p className="relative z-10 m-0 flex items-center gap-2 rounded-full border border-border bg-white/70 px-4 py-2 text-[14px] font-medium leading-5 text-muted">
+          <p className="relative z-10 m-0 flex items-center gap-2 rounded-full border border-border bg-card/70 px-4 py-2 text-[14px] font-medium leading-5 text-muted">
             <Icon name="shield" color="#5F9B7E" size={16} />
             {text.localNote}
           </p>
@@ -327,9 +374,13 @@ export default function Hero() {
         <div className="px-5 pb-16 md:px-10 lg:px-12" data-figma-id="1:1792">
           {/* Сцена: картинка с капибарой на мостике, поверх — настоящие окна кода и макета. */}
           <div
-            className="relative mx-auto hidden aspect-[1344/756] w-full max-w-[1344px] bg-contain bg-center bg-no-repeat lg:-mt-12 lg:block"
-            style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)` }}
+            className="relative mx-auto hidden aspect-[1344/756] w-full max-w-[1344px] lg:-mt-12 lg:block"
           >
+            <div
+              className="absolute inset-0 bg-contain bg-center bg-no-repeat dark:hidden"
+              style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)` }}
+            />
+            <NightCapybara className="left-1/2 top-[22%] h-[58%] -translate-x-1/2" />
             <div className="absolute left-[3.65%] top-[18.9%] h-[52.9%] w-[31.4%]">
               <CodeWindow className="flex h-full w-full" />
             </div>
@@ -341,9 +392,10 @@ export default function Hero() {
             </div>
           </div>
           {/* Телефон: капибара на мостике, окна кода и макета веером поверх низа картинки. */}
-          <div className="relative mx-auto h-[500px] w-full max-w-[340px] lg:hidden">
+          <div className="relative mx-auto h-[500px] w-full max-w-[340px] overflow-x-clip lg:hidden">
+            <NightCapybara className="left-1/2 top-5 h-[300px] -translate-x-1/2" />
             <div
-              className="h-[400px] w-full bg-no-repeat"
+              className="h-[400px] w-full bg-no-repeat dark:invisible"
               style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)`, backgroundSize: "auto 600px", backgroundPosition: "50% 45%", maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)", WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)" }}
             />
             <div className="absolute left-0 top-[290px] w-[340px] origin-top-left -rotate-3 scale-[0.62]">
