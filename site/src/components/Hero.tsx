@@ -279,7 +279,6 @@ function DiffBadge() {
 }
 
 export default function Hero() {
-  const stats = text.stats;
   return (
     <header id="top" className="bg-dark" data-figma-id="1:1749">
       <div className="mx-auto max-w-[1440px]">
@@ -336,14 +335,6 @@ export default function Hero() {
             </a>
           </div>
           <PeekingCapybara className="bottom-0 right-[2%]" size={260} mirror />
-          <div className="grid grid-cols-2 gap-x-14 gap-y-6 pt-3 sm:flex" data-figma-id="1:1779">
-            {stats.map(([value, label]) => (
-              <div key={label} className="flex flex-col items-center gap-1">
-                <span className="text-[26px] font-extrabold leading-8 text-light">{value}</span>
-                <span className="text-[13px] font-medium leading-[18px] text-muted-light">{label}</span>
-              </div>
-            ))}
-          </div>
         </div>
         <div
           className="relative flex flex-col items-center justify-center gap-5 px-5 pb-[104px] md:px-10 lg:flex-row lg:px-16"

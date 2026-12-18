@@ -9,10 +9,10 @@ export default function App() {
       </div>
       <Hero />
       <WorksWith />
-      <Directions />
-      <Compare />
-      <Features />
       <Install />
+      <Directions />
+      <Features />
+      <Compare />
       <Final />
     </main>
   );

@@ -19,7 +19,7 @@ import {
   type SimpleIcon,
 } from "simple-icons";
 import { text } from "../texts";
-import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraCutUrl, isStatic, showExtras } from "./shared";
+import { Capybara, CapybaraNote, Icon, Reveal, capybaraCutUrl, isStatic, showExtras } from "./shared";
 
 const repository = "https://github.com/timurashurov12/cappy-bridge";
 const sectionPadding = "px-5 py-16 md:px-10 md:py-20 xl:px-24 xl:py-[104px]";
@@ -95,7 +95,6 @@ const manualApps: [string, ReactNode][] = [
 export function WorksWith() {
   return (
     <section className="relative bg-cream" data-figma-id="1:1865">
-      <PeekingCapybara className="-top-[111px] left-[29%]" size={180} />
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-[18px] px-5 py-10 md:px-10 xl:px-24">
         <span className="text-[15px] font-semibold leading-[1.21] text-muted">{text.worksWith}</span>
         <div className="flex flex-wrap justify-center gap-3" data-figma-id="1:1867">
@@ -327,7 +326,7 @@ export function Compare() {
             <span className="font-mono text-[13px] leading-5 text-ink">{text.compareRegion}</span>
           </div>
         </Reveal>
-        <CapybaraNote text={text.compareNote} className="top-[92px] right-10 xl:right-24" side="right" size={100} tilt={-6} />
+        <CapybaraNote text={text.compareNote} className="top-[50px] right-10 xl:right-24" side="right" size={100} tilt={-6} />
       </div>
     </section>
   );
@@ -380,8 +379,16 @@ export function Features() {
 
 // ── Установка ────────────────────────────────────────────────
 
-type TerminalLine = { text: string; kind: "comment" | "command" | "ok" | "gap" };
+type TerminalLine = { text: string; kind: "comment" | "command" | "ok" | "gap" | "prompt" };
 const terminals: Record<string, TerminalLine[]> = {
+  [text.agentTab]: [
+    { text: text.terminal.tellAgent, kind: "comment" },
+    { text: "> " + text.agentPrompt.replace(" https://", "\nhttps://"), kind: "prompt" },
+    { text: "", kind: "gap" },
+    { text: text.terminal.agentDoes, kind: "comment" },
+    { text: text.terminal.agentAsks, kind: "comment" },
+    { text: text.terminal.agentCheck, kind: "ok" },
+  ],
   "Claude Code": [
     { text: text.terminal.pluginAndBridge, kind: "comment" },
     { text: "/plugin marketplace add timurashurov12/cappy-bridge", kind: "command" },
@@ -408,10 +415,17 @@ const terminals: Record<string, TerminalLine[]> = {
     { text: text.terminal.restart, kind: "ok" },
   ],
 };
-const lineColor = { comment: "text-code-comment", command: "text-gold", ok: "text-green", gap: "" };
+const lineColor = { comment: "text-code-comment", command: "text-gold", ok: "text-green", gap: "", prompt: "text-light" };
 
 function Terminal() {
-  const [tab, setTab] = useState("Claude Code");
+  const [tab, setTab] = useState(text.agentTab);
+  const [copied, setCopied] = useState(false);
+  const copyPrompt = () => {
+    navigator.clipboard.writeText(text.agentPrompt).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    });
+  };
   return (
     <div
       className="flex w-full min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] bg-panel shadow-[0_24px_56px_#2B1D1040]"
@@ -437,6 +451,15 @@ function Terminal() {
             </button>
           ))}
         </div>
+        {tab === text.agentTab && (
+          <button
+            type="button"
+            onClick={copyPrompt}
+            className="ml-auto cursor-pointer rounded-lg border border-line bg-transparent px-3 py-[6px] font-sans text-[13px] font-semibold leading-[1.21] text-light transition-colors hover:border-muted"
+          >
+            {copied ? "✓ " + text.copied : text.copy}
+          </button>
+        )}
       </div>
       <div className="min-h-[220px] overflow-x-auto px-[26px] pb-7 pt-[22px]">
         <AnimatePresence mode="wait">
@@ -454,7 +477,7 @@ function Terminal() {
               ) : (
                 <motion.span
                   key={index}
-                  className={`whitespace-pre font-mono text-[15px] leading-[26px] ${lineColor[line.kind]}`}
+                  className={`${line.kind === "prompt" ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "whitespace-pre"} font-mono text-[15px] leading-[26px] ${lineColor[line.kind]}`}
                   initial={isStatic ? false : { opacity: 0, x: -6 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
@@ -473,7 +496,7 @@ function Terminal() {
 
 export function Install() {
   return (
-    <section id="install" className="bg-cream" data-figma-id="1:2033">
+    <section id="install" className="bg-white" data-figma-id="1:2033">
       <div className={`relative mx-auto flex max-w-[1440px] flex-col gap-12 lg:flex-row lg:items-center lg:gap-16 ${sectionPadding}`}>
         <Reveal className="flex flex-col gap-5 lg:w-[480px] lg:shrink-0" figmaId="1:2034">
           <Kicker color="#E8804A">{text.installKicker}</Kicker>
