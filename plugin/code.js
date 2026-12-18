@@ -575,6 +575,8 @@ async function specNode(n, depth, cache, parentAuto) {
       o.strokeWeight = w === figma.mixed ? [n.strokeTopWeight, n.strokeRightWeight, n.strokeBottomWeight, n.strokeLeftWeight].map(r2) : r2(w);
       o.strokeAlign = n.strokeAlign;
       if (n.dashPattern && n.dashPattern.length) o.dash = n.dashPattern;
+      // Обводка входит в размер рамки (в коде — border, а не тень).
+      if (n.strokesIncludedInLayout) o.strokesInLayout = true;
     }
   }
   if ('cornerRadius' in n) {

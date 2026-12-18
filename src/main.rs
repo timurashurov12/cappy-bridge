@@ -13,6 +13,7 @@
 //!   cappy version
 
 mod build;
+mod code;
 mod client;
 mod design_system;
 mod img;

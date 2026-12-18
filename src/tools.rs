@@ -28,7 +28,7 @@ fn round(number: f64) -> f64 {
     (number + 0.5).floor()
 }
 
-fn absolute_path(path: &str) -> PathBuf {
+pub fn absolute_path(path: &str) -> PathBuf {
     let path = Path::new(path);
     if path.is_absolute() {
         path.to_path_buf()
@@ -286,7 +286,7 @@ fn collect_assets<'a>(node: &'a Value, found: &mut Vec<&'a Value>) {
     }
 }
 
-fn transliterate(text: &str) -> String {
+pub fn transliterate(text: &str) -> String {
     text.chars()
         .map(|character| {
             let latin = match character {

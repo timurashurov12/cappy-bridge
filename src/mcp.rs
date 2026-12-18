@@ -75,6 +75,14 @@ fn tool_list() -> Value {
           "show": {"type": "boolean", "description": "Вернуть картинку результата (по умолчанию да)."},
           "session": session},
         "required": ["tree"]}},
+      {"name": "figma_code",
+       "description": "Эталонный код узла 1 к 1: HTML и CSS по правилам (auto-layout → flexbox, переменные → var(--токен, значение), у каждого элемента data-figma-id), шрифты, компоненты и токены узла. С dir — иконки и картинки в dir/assets и dir/index.html для figma_compare. Это основа: перенеси её в стек пользователя, не меняя значений.",
+       "inputSchema": {"type": "object", "properties": {
+          "target": {"type": "string", "description": "Узел макета: id:12:34."},
+          "dir": {"type": "string", "description": "Папка для ассетов и index.html (абсолютный путь)."},
+          "limit": {"type": "number", "description": "Сколько узлов разобрать (по умолчанию 1500)."},
+          "session": session},
+        "required": ["target"]}},
       {"name": "figma_components",
        "description": "Дизайн-система открытого файла: компоненты (с вариантами и свойствами), текстовые стили, стили заливок и теней — по именам. Смотреть перед figma_build, чтобы собирать экраны из готовых компонентов и стилей файла, а не рисовать с нуля.",
        "inputSchema": {"type": "object", "properties": {
@@ -231,6 +239,7 @@ fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
         "figma_export" => tools::export(arguments, &call),
         "figma_components" => text(crate::design_system::list(arguments, &call)?, false),
         "figma_build" => crate::build::build(arguments, &call),
+        "figma_code" => crate::code::code(arguments, &call),
         "figma_selection" => text(call("selection", json!({}))?, false),
         "figma_tokens" => tools::tokens(arguments, &|operation, operation_arguments| client::call(session.as_deref(), operation, operation_arguments, 120)),
         "figma_assets" => text(tools::assets(arguments, &call)?, false),
