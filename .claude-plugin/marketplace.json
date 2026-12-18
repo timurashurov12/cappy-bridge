@@ -1,0 +1,12 @@
+{
+  "name": "figma-bridge",
+  "description": "Мост Claude Code к открытому файлу Figma.",
+  "owner": { "name": "timurashurov12" },
+  "plugins": [
+    {
+      "name": "figma-bridge",
+      "source": "./",
+      "description": "Мост к открытому файлу Figma через локальный плагин Figma Bridge."
+    }
+  ]
+}
