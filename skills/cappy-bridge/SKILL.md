@@ -1,6 +1,6 @@
 ---
 name: cappy-bridge
-description: Работа с открытым файлом Figma через мост Cappy Bridge (инструменты figma_status, figma_components, figma_build, figma_call, figma_batch, figma_export). Использовать, когда нужно нарисовать экран, прочитать, создать или изменить что-то в Figma: узлы, тексты, переменные, стили, страницы, экспорт картинок.
+description: "Работа с открытым файлом Figma через мост Cappy Bridge (инструменты figma_status, figma_components, figma_build, figma_call, figma_batch, figma_export). Использовать, когда нужно нарисовать экран, прочитать, создать или изменить что-то в Figma: узлы, тексты, переменные, стили, страницы, экспорт картинок."
 ---
 
 # Cappy Bridge
