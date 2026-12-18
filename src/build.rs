@@ -411,7 +411,8 @@ impl<'a> Translator<'a> {
                 .collect();
             props.insert("effects".into(), Value::Array(effects));
         }
-        if object.get("absolute").and_then(Value::as_bool) == Some(true) {
+        // В рамке без auto-layout дети и так стоят по x, y: ABSOLUTE там Figma не принимает.
+        if object.get("absolute").and_then(Value::as_bool) == Some(true) && parent_has_layout {
             after_parent.insert("layoutPositioning".into(), json!("ABSOLUTE"));
         }
         for field in ["x", "y"] {
