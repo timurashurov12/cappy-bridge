@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "description": "Мост к открытому файлу Figma: чтение, создание и правка узлов, переменные, экспорт — через локальный плагин Figma Bridge.",
   "author": { "name": "timurashurov12" },
-  "repository": "https://github.com/timurashurov12/figma",
+  "repository": "https://github.com/timurashurov12/figma-bridge",
   "keywords": ["figma", "design", "mcp"]
 }

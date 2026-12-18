@@ -35,9 +35,11 @@ Claude Code ──MCP──▶ mcp/server.ts ──HTTP──▶ server/server.t
 **2. Плагин в Claude Code.**
 
 ```
-/plugin marketplace add ~/Documents/Figma/figma-bridge
+/plugin marketplace add timurashurov12/figma-bridge
 /plugin install figma-bridge@figma-bridge
 ```
+
+Из локальной копии: `/plugin marketplace add ~/Documents/projects/figma-bridge`.
 
 **3. Подключение.** Откройте нужный файл в Figma и запустите **Figma Bridge**
 (Plugins → Development). При первом запуске вставьте токен из `.bridge-token` и нажмите

@@ -1,5 +1,6 @@
 {
   "name": "figma-bridge",
+  "description": "Мост Claude Code к открытому файлу Figma.",
   "owner": { "name": "timurashurov12" },
   "plugins": [
     {

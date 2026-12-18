@@ -18,8 +18,6 @@
 - `client/fb.ts` — клиент; `mcp/server.ts` — MCP-сервер поверх него.
 - `skills/figma-bridge/SKILL.md` — как Claude пользуется мостом.
 
-Это другой мост, не `../figma-plugin/` (порт 8787, Python). Их не смешивать.
-
 ## Правила
 
 - Без зависимостей: только встроенные модули Node 22.18+, TypeScript без сборки.
