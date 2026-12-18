@@ -67,7 +67,7 @@ node server/server.ts
 | `figma_status` | Жив ли мост, подключён ли плагин, какие файлы открыты |
 | `figma_call` | Одна операция: `hello`, `get`, `set`, `call`, `create`, `find`, `tree`, `export`, `checkpoint`, `select` |
 | `figma_batch` | Несколько операций одним заданием, со ссылками между шагами и откатом созданного |
-| `figma_export` | Выгрузить узел в PNG / JPG / SVG / PDF на диск |
+| `figma_export` | Показать узел картинкой прямо в ответе; с `path` — сохранить в PNG / JPG / SVG / PDF |
 
 Если в Figma открыто несколько файлов с плагином, укажите `session` — часть названия файла.
 Формат аргументов — в [skills/figma-bridge/SKILL.md](skills/figma-bridge/SKILL.md) и в шапке

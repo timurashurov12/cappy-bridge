@@ -46,7 +46,8 @@ description: Работа с открытым файлом Figma через мо
   INSTANCE (`component`). `after` — свойства, которым нужен родитель (например `layoutSizingHorizontal`).
 - **find** `{scope?: "page"|"file"|адрес, types?, name? (regex), where?, fields?, limit?}`.
 - **tree** `{target?, depth? (2), fields?, limit?, noText?}` — дерево узла.
-- **export** — используйте `figma_export`: он сразу сохраняет файл. Чтобы посмотреть результат, откройте PNG.
+- **export** — используйте `figma_export`: PNG/JPG приходит картинкой прямо в ответе. `path` — ещё и сохранить
+  в файл (так же SVG и PDF, например иконки). Без `scale` длинная сторона — до 1600 px.
 - **checkpoint** `{title, description?}` — версия в истории файла.
 - **select** `{targets, show?}` — выделить и показать узлы.
 - **batch** — через `figma_batch`: `steps` = `[{"do":"create", ..., "as":"card"}, {"do":"set","target":"$card","props":{...}}]`.
@@ -56,5 +57,7 @@ description: Работа с открытым файлом Figma через мо
 
 - Начинайте с `tree` или `find` с `fields` и небольшим `depth` — ответы большие.
 - Много правок — одним `figma_batch`, а не десятком `figma_call`.
-- После сборки экрана — `figma_export` в PNG и посмотреть на результат.
+- После сборки экрана — `figma_export` и посмотреть на результат.
+- Вёрстка по макету: `figma_export` макета перед работой и после — сверять глазами с тем, что
+  получилось в коде, а не угадывать.
 - Ошибка приходит текстом с номером шага (`шаг 3 (set): …`) — исправьте шаг и повторите.

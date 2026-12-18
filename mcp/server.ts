@@ -11,7 +11,8 @@ import type { ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { call, ping, use, exportNode, BridgeError } from '../client/fb.ts';
+import { writeFileSync } from 'node:fs';
+import { call, ping, use, BridgeError } from '../client/fb.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const BRIDGE = join(HERE, '..', 'server', 'server.ts');
@@ -89,17 +90,18 @@ const TOOLS = [
   },
   {
     name: 'figma_export',
-    description: 'Выгрузить узел в файл на диске (PNG, JPG, SVG, PDF). Возвращает путь; PNG можно затем открыть и посмотреть.',
+    description: 'Показать узел картинкой (PNG/JPG приходит прямо в ответе) и/или сохранить его в файл '
+      + '(PNG, JPG, SVG, PDF). Без scale масштаб подбирается так, чтобы длинная сторона была до 1600 px.',
     inputSchema: {
       type: 'object',
       properties: {
         target: { type: 'string', description: 'Адрес узла: id:12:34, page, page:Имя, $ссылка.' },
-        path: { type: 'string', description: 'Куда сохранить (абсолютный путь).' },
-        scale: { type: 'number' },
+        path: { type: 'string', description: 'Куда сохранить (абсолютный путь). Без path — только показать.' },
+        scale: { type: 'number', description: 'Масштаб. Без него — до 1600 px по длинной стороне, не больше 2.' },
         format: { type: 'string', enum: ['PNG', 'JPG', 'SVG', 'PDF'] },
         session: SESSION,
       },
-      required: ['target', 'path'],
+      required: ['target'],
     },
   },
 ];
@@ -112,11 +114,43 @@ async function runTool(name: string, a: any): Promise<unknown> {
   if (name === 'figma_batch') {
     return call('batch', { steps: a.steps, atomic: a.atomic, quiet: a.quiet }, a.timeout ?? 180);
   }
-  if (name === 'figma_export') {
-    return { saved: await exportNode(a.target, resolve(a.path), a.scale ?? 1, a.format ?? 'PNG') };
-  }
+  if (name === 'figma_export') return exportTool(a);
   throw new Error('нет инструмента ' + name);
 }
+
+const MAX_SIDE = 1600;              // длинная сторона картинки по умолчанию
+const MAX_IMAGE = 4 * 1024 * 1024;  // больше — не показываем, только сохраняем
+
+/** Картинка прямо в ответе: агент видит результат за один вызов. */
+async function exportTool(a: any): Promise<Content> {
+  const format = a.format ?? 'PNG';
+  let scale = a.scale;
+  if (scale == null && (format === 'PNG' || format === 'JPG')) {
+    const box = await call('get', { target: a.target, props: ['width', 'height'] });
+    const side = Math.max(box.width ?? 0, box.height ?? 0) || MAX_SIDE;
+    scale = Math.min(2, MAX_SIDE / side);
+  }
+  const [res] = await call('export', { target: a.target, scale: scale ?? 1, format });
+  const b64: string = typeof res.bytes === 'string' ? res.bytes : res.bytes.$bytes;
+  const bytes = Buffer.from(b64, 'base64');
+  const info: any = { id: res.id, name: res.name, format, scale: scale ?? 1, bytes: bytes.length };
+  if (a.path) { writeFileSync(resolve(a.path), bytes); info.saved = resolve(a.path); }
+
+  const content: Content = [];
+  if (format === 'PNG' || format === 'JPG') {
+    if (bytes.length <= MAX_IMAGE) {
+      content.push({ type: 'image', data: b64, mimeType: format === 'PNG' ? 'image/png' : 'image/jpeg' });
+    } else {
+      info.note = 'картинка слишком большая для ответа — уменьшите scale или смотрите часть узла';
+    }
+  }
+  content.push({ type: 'text', text: asText(info) });
+  return content;
+}
+
+type Content = ({ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string })[];
+const isContent = (v: unknown): v is Content =>
+  Array.isArray(v) && v.length > 0 && v.every((x) => x && typeof x === 'object' && 'type' in x);
 
 function asText(v: unknown) {
   let t = JSON.stringify(v, null, 1) ?? 'null';
@@ -145,7 +179,8 @@ async function handle(msg: any) {
     if (method === 'tools/call') {
       try {
         const out = await runTool(params.name, params.arguments ?? {});
-        return write({ id, result: { content: [{ type: 'text', text: asText(out) }] } });
+        const content = params.name === 'figma_export' && isContent(out) ? out : [{ type: 'text', text: asText(out) }];
+        return write({ id, result: { content } });
       } catch (e) {
         // ошибка операции — это ответ для агента, а не сбой протокола
         return write({ id, result: { isError: true, content: [{ type: 'text', text: String((e as Error).message ?? e) }] } });
