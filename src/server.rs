@@ -123,6 +123,35 @@ fn pick_session(state: &State, wanted: Option<&str>) -> Result<String, (String, 
     Err(("на связи несколько файлов — укажите session (id или часть названия)".into(), describe_all()))
 }
 
+/// Плагин перезапустили: у файла новая сессия, а задания остались в очереди старой
+/// (она ещё «жива» до ALIVE_MILLISECONDS и никогда их не заберёт). Переносим их в новую.
+fn adopt_jobs_of_same_file(state: &mut State, session_id: &str) {
+    let Some(name) = state.sessions.get(session_id).and_then(file_name).map(String::from) else {
+        return;
+    };
+    let previous_ids: Vec<String> = state
+        .sessions
+        .values()
+        .filter(|session| session.id != session_id && file_name(session) == Some(name.as_str()) && !session.jobs.is_empty())
+        .map(|session| session.id.clone())
+        .collect();
+    for previous_id in previous_ids {
+        let jobs: Vec<Job> = state.sessions.get_mut(&previous_id).map(|session| session.jobs.drain(..).collect()).unwrap_or_default();
+        for job in jobs {
+            // hello старой сессии спрашивал про неё саму — новой он не нужен.
+            if job.operation == "hello" {
+                state.job_owners.remove(&job.id);
+                continue;
+            }
+            if let Some(owner) = state.job_owners.get_mut(&job.id) {
+                owner.0 = session_id.to_string();
+            }
+            eprintln!("↪ {}: перенесено в новую сессию «{name}»", job.id);
+            session_mut(state, session_id).jobs.push_back(job);
+        }
+    }
+}
+
 fn session_mut<'a>(state: &'a mut State, session_id: &str) -> &'a mut Session {
     state.sessions.entry(session_id.to_string()).or_insert_with(|| Session {
         id: session_id.to_string(),
@@ -300,6 +329,8 @@ fn handle(mut request: Request, shared: &Shared, bridge_token: &str) -> std::io:
         let session = session_mut(&mut state, &session_id);
         session.hello = Some(body.clone());
         session.last_seen = now_milliseconds();
+        adopt_jobs_of_same_file(&mut state, &session_id);
+        jobs_changed.notify_all();
         drop(state);
         return send(request, 200, &json!({"ok": true}));
     }
@@ -327,6 +358,7 @@ fn next_job(request: Request, url: &str, shared: &Shared) -> std::io::Result<()>
             session.jobs.push_front(Job { id: job_id.clone(), operation: "hello".into(), arguments: json!({}) });
             state.job_owners.insert(job_id, (session_id.clone(), "hello".into()));
         }
+        adopt_jobs_of_same_file(&mut state, &session_id);
     }
     let job = loop {
         if let Some(job) = session_mut(&mut state, &session_id).jobs.pop_front() {
@@ -372,6 +404,8 @@ fn accept_result(body: &Value, shared: &Shared) {
                 };
                 hello.extend(result.clone());
                 session.hello = Some(Value::Object(hello));
+                adopt_jobs_of_same_file(&mut state, &session_id);
+                shared.1.notify_all();
             }
         }
     }
@@ -387,4 +421,60 @@ fn accept_result(body: &Value, shared: &Shared) {
     let error: String = body.get("error").and_then(Value::as_str).unwrap_or("").chars().take(120).collect();
     let outcome = if succeeded { "ok".to_string() } else { format!("ОШИБКА {error}") };
     eprintln!("← {job_id}: {outcome}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn session(state: &mut State, id: &str, file: &str, last_seen: u128) {
+        let session = session_mut(state, id);
+        session.hello = Some(json!({"file": {"name": file}}));
+        session.last_seen = last_seen;
+    }
+
+    fn enqueue(state: &mut State, session_id: &str, job_id: &str, operation: &str) {
+        state.job_owners.insert(job_id.into(), (session_id.into(), operation.into()));
+        session_mut(state, session_id).jobs.push_back(Job { id: job_id.into(), operation: operation.into(), arguments: json!({}) });
+    }
+
+    #[test]
+    fn restarted_plugin_takes_over_the_queue() {
+        let now = now_milliseconds();
+        let mut state = State::default();
+        session(&mut state, "old", "Design", now - 5_000);
+        enqueue(&mut state, "old", "job-1", "get");
+        enqueue(&mut state, "old", "job-hello", "hello");
+        session(&mut state, "new", "Design", now);
+        adopt_jobs_of_same_file(&mut state, "new");
+        assert!(state.sessions["old"].jobs.is_empty());
+        let moved: Vec<&str> = state.sessions["new"].jobs.iter().map(|job| job.id.as_str()).collect();
+        assert_eq!(moved, ["job-1"]);
+        assert_eq!(state.job_owners["job-1"].0, "new");
+        assert!(!state.job_owners.contains_key("job-hello"));
+    }
+
+    #[test]
+    fn other_files_keep_their_queues() {
+        let now = now_milliseconds();
+        let mut state = State::default();
+        session(&mut state, "a", "Design", now);
+        enqueue(&mut state, "a", "job-1", "get");
+        session(&mut state, "b", "Website", now);
+        adopt_jobs_of_same_file(&mut state, "b");
+        assert_eq!(state.sessions["a"].jobs.len(), 1);
+        assert!(state.sessions["b"].jobs.is_empty());
+    }
+
+    #[test]
+    fn freshest_session_of_one_file_is_picked() {
+        let now = now_milliseconds();
+        let mut state = State::default();
+        session(&mut state, "old", "Design", now - 5_000);
+        session(&mut state, "new", "Design", now);
+        assert_eq!(pick_session(&state, None).unwrap(), "new");
+        assert_eq!(pick_session(&state, Some("desi")).unwrap(), "new");
+        session(&mut state, "other", "Website", now);
+        assert!(pick_session(&state, None).is_err());
+    }
 }
