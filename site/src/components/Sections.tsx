@@ -19,7 +19,9 @@ import {
   type SimpleIcon,
 } from "simple-icons";
 import { text } from "../texts";
-import { Capybara, CapybaraNote, Icon, Reveal, capybaraCutUrl, isStatic, showExtras } from "./shared";
+import { siGithub } from "simple-icons";
+import { LanguageSwitch } from "./Hero";
+import { Capybara, CapybaraNote, Icon, PeekingCapybara, Reveal, capybaraCutUrl, capybaraUrl, isStatic, showExtras } from "./shared";
 
 const repository = "https://github.com/timurashurov12/cappy-bridge";
 const sectionPadding = "px-5 py-16 md:px-10 md:py-20 xl:px-24 xl:py-[104px]";
@@ -522,8 +524,8 @@ export function Install() {
 
 export function Final() {
   return (
-    <footer className="bg-dark" data-figma-id="1:2059">
-      <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-5 pb-10 pt-16 text-center md:px-10 xl:px-24 xl:pt-[104px]">
+    <section className="relative bg-dark" data-figma-id="1:2059">
+      <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-5 pb-16 pt-16 text-center md:px-10 xl:px-24 xl:py-[104px]">
         <motion.div
           initial={isStatic ? false : { opacity: 0, scale: 0.7, rotate: -10 }}
           whileInView={{ opacity: 1, scale: 1, rotate: 0 }}
@@ -565,14 +567,61 @@ export function Final() {
             {text.documentation}
           </a>
         </div>
-        <div className="flex w-full flex-col gap-2 pt-7 text-[14px] leading-[1.21] text-muted-light md:flex-row md:justify-between" data-figma-id="1:2071">
-          <span>
-            Cappy Bridge · MIT · 2026 ·{" "}
-            <a href={`${repository}/releases`} className="text-muted-light underline-offset-4 transition-colors hover:text-light hover:underline">
-              {text.releasesLink}
+        <PeekingCapybara className="bottom-0 right-10 xl:right-24" size={180} />
+      </div>
+    </section>
+  );
+}
+
+function FooterColumn({ title, links }: { title: string; links: [string, string][] }) {
+  return (
+    <div className="flex w-[200px] flex-col gap-[14px]">
+      <span className="text-[14px] font-bold leading-[1.21] text-light">{title}</span>
+      {links.map(([label, href]) => (
+        <a key={label} href={href} className="text-[15px] leading-[1.21] text-muted-light transition-colors hover:text-light">
+          {label}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+export function Footer() {
+  const links = text.footerLinks;
+  return (
+    <footer className="border-t border-line bg-[#100C09]">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-10 px-5 pb-10 pt-16 md:px-10 xl:px-24">
+        <div className="flex flex-col gap-10 md:flex-row">
+          <div className="flex flex-1 flex-col items-start gap-[18px]">
+            <a href="#" className="flex items-center gap-3">
+              <img src={capybaraUrl} alt="" className="size-9 rounded-lg" />
+              <span className="text-[19px] font-bold leading-[1.21] text-light">Cappy Bridge</span>
             </a>
-          </span>
-          <span>{text.disclaimer}</span>
+            <p className="m-0 text-[15px] leading-6 text-muted-light">
+              {text.footerTagline[0]}
+              <br />
+              {text.footerTagline[1]}
+            </p>
+            <a
+              href={repository}
+              className="flex items-center gap-[10px] rounded-[10px] border border-[#3D444D] bg-[#21262D] px-4 py-[10px] text-[15px] font-semibold leading-[1.21] text-[#F0F6FC] transition-colors hover:bg-[#292E36]"
+            >
+              <svg viewBox="0 0 24 24" className="size-[18px]" fill="#F0F6FC" aria-hidden="true">
+                <path d={siGithub.path} />
+              </svg>
+              {text.github}
+            </a>
+          </div>
+          <div className="flex gap-10">
+            <FooterColumn title={text.footerProduct} links={[[links.features, "#features"], [links.compare, "#compare"], [links.install, "#install"], [links.releases, `${repository}/releases`]]} />
+            <FooterColumn title={text.footerResources} links={[[links.documentation, `${repository}#readme`], [links.releasesRaw, `${repository}/releases`], [links.issues, `${repository}/issues`], [links.license, `${repository}/blob/main/LICENSE`]]} />
+          </div>
+        </div>
+        <div className="h-px w-full bg-line" />
+        <div className="flex flex-col items-start gap-4 text-[14px] leading-[1.21] text-muted md:flex-row md:items-center md:gap-6">
+          <span>© 2026 Cappy Bridge</span>
+          <span className="flex-1 md:text-center">{text.disclaimer}</span>
+          <LanguageSwitch upward />
         </div>
       </div>
     </footer>

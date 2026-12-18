@@ -106,6 +106,10 @@ const russian = {
   finalTitle: "Капибара спокойна — макет и код сверены",
   finalBody: "Бесплатно, открытый код, MIT.",
   mascot: "Капибара Cappy",
+  footerTagline: ["Мост между агентом и Figma.", "Собран капибарами."],
+  footerProduct: "Продукт",
+  footerResources: "Ресурсы",
+  footerLinks: { features: "Возможности", compare: "Сверка", install: "Установка", releases: "Что нового", documentation: "Документация", releasesRaw: "Releases", issues: "Issues", license: "Лицензия MIT" },
   disclaimer: "Независимый проект, не связан с Figma, Inc. и Anthropic",
 };
 
@@ -191,6 +195,10 @@ const english: typeof russian = {
   finalTitle: "The capybara is calm — mockup and code are checked",
   finalBody: "Free, open source, MIT.",
   mascot: "Cappy the capybara",
+  footerTagline: ["The bridge between your agent and Figma.", "Built by capybaras."],
+  footerProduct: "Product",
+  footerResources: "Resources",
+  footerLinks: { features: "Features", compare: "Compare", install: "Install", releases: "What's new", documentation: "Docs", releasesRaw: "Releases", issues: "Issues", license: "MIT license" },
   disclaimer: "An independent project, not affiliated with Figma, Inc. or Anthropic",
 };
 

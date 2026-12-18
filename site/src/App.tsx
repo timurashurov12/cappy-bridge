@@ -1,5 +1,5 @@
 import Hero, { Nav } from "./components/Hero";
-import { Compare, Directions, Features, Final, Install, WorksWith } from "./components/Sections";
+import { Compare, Directions, Features, Final, Footer, Install, WorksWith } from "./components/Sections";
 
 export default function App() {
   return (
@@ -14,6 +14,7 @@ export default function App() {
       <Features />
       <Compare />
       <Final />
+      <Footer />
     </main>
   );
 }

@@ -30,7 +30,7 @@ function Flag({ option }: { option: Language }) {
 
 const languageNames: Record<Language, string> = { ru: "Русский", en: "English" };
 
-function LanguageSwitch() {
+export function LanguageSwitch({ upward = false }: { upward?: boolean }) {
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -69,7 +69,7 @@ function LanguageSwitch() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-[calc(100%+8px)] z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-line bg-panel p-1 shadow-[0_16px_40px_#00000080]"
+            className={`absolute right-0 ${upward ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+8px)]"} z-30 m-0 flex min-w-[160px] list-none flex-col gap-1 rounded-xl border border-line bg-panel p-1 shadow-[0_16px_40px_#00000080]`}
           >
             {(["ru", "en"] as const).map((option) => (
               <li key={option} role="option" aria-selected={option === language}>
