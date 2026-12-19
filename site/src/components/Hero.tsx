@@ -184,8 +184,8 @@ function Dots() {
 
 const sceneUrl = `${import.meta.env.BASE_URL}scene.jpg`;
 const nightSceneUrl = `${import.meta.env.BASE_URL}scene-night.jpg`;
-// Ночная картинка — сплошная, без светлых краёв: края растворяем в фоне страницы.
-const nightFade = "radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)";
+// Картинки сцены сплошные, до краёв: края растворяем в фоне страницы.
+const sceneFade = "radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)";
 
 function Window({ title, light, children, figmaId, className = "flex h-[300px] w-full max-w-[380px] lg:w-[380px] lg:shrink-0" }: { title: string; light?: boolean; children: ReactNode; figmaId?: string; className?: string }) {
   return (
@@ -373,11 +373,11 @@ export default function Hero() {
           >
             <div
               className="absolute inset-0 bg-contain bg-center bg-no-repeat dark:hidden"
-              style={{ backgroundImage: `url(${sceneUrl})` }}
+              style={{ backgroundImage: `url(${sceneUrl})`, maskImage: sceneFade, WebkitMaskImage: sceneFade }}
             />
             <div
               className="absolute inset-0 hidden bg-contain bg-center bg-no-repeat dark:block"
-              style={{ backgroundImage: `url(${nightSceneUrl})`, maskImage: nightFade, WebkitMaskImage: nightFade }}
+              style={{ backgroundImage: `url(${nightSceneUrl})`, maskImage: sceneFade, WebkitMaskImage: sceneFade }}
             />
             <div className="absolute left-[3.65%] top-[18.9%] h-[52.9%] w-[31.4%]">
               <CodeWindow className="flex h-full w-full" />
