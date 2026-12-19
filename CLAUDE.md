@@ -32,6 +32,8 @@ One Rust binary `cappy` (`src/`) and a JavaScript Figma plugin (`plugin/`).
 - After changing `plugin/`: the user reruns the plugin in Figma.
 - Check: `curl -s 127.0.0.1:8788/ping`, `target/release/cappy hello`, `claude plugin validate .`;
   MCP via JSON-RPC on stdin: `initialize` → `tools/list` → `tools/call figma_status`.
+- After changing tools or the plugin: `python3 scripts/check.py "<open file name>"` — every tool through MCP
+  in the open file (creates and removes `cappy-check` nodes); without a file name only the tool list (also in CI).
 - Commit and push straight to `main`.
 - Release: bump the version in `.claude-plugin/plugin.json` and `Cargo.toml`, then an annotated tag whose
   text is the release notes (what's new, how it was checked): `git tag -a v1.1.0 --cleanup=verbatim -F notes.md && git push origin v1.1.0`
