@@ -26,9 +26,13 @@ JavaScript (`figma_execute`).
 - **hello** — file, pages, list of operations.
 - **selection** — what is selected in Figma. "Build this one" → take the id from here, don't search by name.
 - Reading and editing properties, calling Plugin API methods, creating nodes — `figma_execute`.
-- **find** `{scope?: "page"|"file"|address, types?, name? (regex), where?, fields?, limit?, pages?}`.
+- **find** `{scope?: "page"|"file"|address, types?, name? (regex), where?, fields?, full?, limit? (200), pages?}`.
+  Brief by default: `id`, `type`, `name`, `parent`; add `fields` for more, `full: true` for everything.
+  If there are more matches than `limit`, `total` and `truncated` say so.
   The file's page list only with `pages: true` (or take it from `hello`).
-- **tree** `{target?, depth? (2), fields?, limit?, noText?}` — node tree.
+- **tree** `{target?, depth? (2), fields?, brief?, limit? (2000), noText?}` — node tree. `brief: true` — only
+  `id`, `type`, `name` and the first 60 characters of text: use it first to learn the structure.
+  A node below `depth` has `childCount`; `truncated` at the top says when `limit` cut nodes.
 - **spec** `{target, depth? (20), limit? (800), hidden?}` — everything needed to build a node 1:1, as a tree:
   `layout` (`dir`, `gap`, `padding` [t,r,b,l], `justify`, `align`, `wrap`; no `gap` — 0, no `justify`/`align` — MIN),
   `w`/`h`, `sizeH`/`sizeV` (FIXED / HUG / FILL), `x`/`y` (only outside auto layout or with `absolute`), `fills`,

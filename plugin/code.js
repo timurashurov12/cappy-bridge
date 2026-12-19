@@ -359,18 +359,28 @@ OPS.find = async function (a, ctx) {
   const types = a.types && a.types.length ? a.types : null;
   const limit = a.limit || 200;
   const found = [];
+  let total = 0;
   const test = n => (!types || types.indexOf(n.type) >= 0) && (!re || re.test(n.name || ''))
     && (!a.where || Object.keys(a.where).every(k => JSON.stringify(ser(n[k])) === JSON.stringify(a.where[k])));
   for (const r of roots) {
     if (!r.findAll) continue;
     // По типам Figma ищет сама и намного быстрее, чем обходом с проверкой каждого узла.
     const candidates = types && r.findAllWithCriteria ? r.findAllWithCriteria({ types }).filter(test) : r.findAll(test);
+    total += candidates.length;
     for (const n of candidates) {
       if (found.length >= limit) break;
-      found.push(a.fields ? Object.assign({ id: n.id, type: n.type, name: n.name }, readFields(n, a.fields)) : ser(n));
+      // Коротко по умолчанию: id, тип, имя (и родитель — чтобы различать одноимённые).
+      // Остальное — по fields или full: true.
+      const brief = { id: n.id, type: n.type, name: n.name };
+      if (n.parent && n.parent.type !== 'PAGE') brief.parent = n.parent.name;
+      found.push(a.fields ? Object.assign(brief, readFields(n, a.fields)) : a.full ? ser(n) : brief);
     }
   }
-  const out = { count: found.length, truncated: found.length >= limit, nodes: found };
+  const out = { count: found.length, total, nodes: found };
+  if (total > found.length) {
+    out.truncated = 'показано ' + found.length + ' из ' + total +
+      ' — сузьте scope, name или types, либо поднимите limit';
+  }
   // Список страниц — только по запросу: он есть в hello и раздувает каждый ответ.
   if (a.pages) out.pages = figma.root.children.map(p => p.name);
   return out;
@@ -378,17 +388,27 @@ OPS.find = async function (a, ctx) {
 
 OPS.tree = async function (a, ctx) {
   const root = a.target ? await target(a.target, ctx) : figma.currentPage;
-  const fields = a.fields || ['x', 'y', 'width', 'height'];
-  let budget = a.limit || 2000;
+  // brief: только id, тип, имя и начало текста — чтобы быстро понять структуру.
+  const fields = a.fields || (a.brief ? [] : ['x', 'y', 'width', 'height']);
+  const limit = a.limit || 2000;
+  let budget = limit, cut = 0;
   const walk = (n, d) => {
-    if (budget-- <= 0) return { id: n.id, type: n.type, name: n.name, truncated: true };
+    if (budget-- <= 0) { cut++; return null; }
     const o = { id: n.id, type: n.type, name: n.name };
     for (const k of fields) if (k in n) { const s = ser(n[k], 3); if (s !== undefined) o[k] = s; }
-    if (n.type === 'TEXT' && !a.noText) o.characters = n.characters;
-    if ('children' in n && d > 0) o.children = n.children.map(c => walk(c, d - 1));
+    if (n.type === 'TEXT' && !a.noText) {
+      o.characters = a.brief && n.characters.length > 60 ? n.characters.slice(0, 60) + '…' : n.characters;
+    }
+    if ('children' in n && n.children.length) {
+      // Глубже depth не идём, но говорим, сколько там детей: агент решит, раскрывать ли.
+      if (d > 0) o.children = n.children.map(c => walk(c, d - 1)).filter(Boolean);
+      else o.childCount = n.children.length;
+    }
     return o;
   };
-  return walk(root, a.depth == null ? 2 : a.depth);
+  const out = walk(root, a.depth == null ? 2 : a.depth);
+  if (cut) out.truncated = 'узлов больше limit (' + limit + '), ' + cut + ' не показано — возьмите узел глубже как target, уменьшите depth или поднимите limit';
+  return out;
 };
 
 // ── spec: всё для вёрстки узла 1 к 1 ────────────────────────────

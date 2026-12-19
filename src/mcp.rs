@@ -53,7 +53,11 @@ fn tool_list() -> Value {
       {"name": "figma_execute",
        "description": "Выполнить JavaScript в плагине Figma: тело async-функции с доступом к figma (Plugin API) и помощникам $ — $.node(id), $.find(имя|/шаблон/, узел?), $.paint({color|gradient|image, var?}), $.rgb(\"#hex\"), $.variable(\"Набор::имя\"), $.collection(имя), $.font(семейство, начертание), $.spec(узел), $.selection(), $.store. Что вернёт return — то и ответ (узлы — {id, type, name}). При ошибке всё созданное через figma.create* удаляется; правки существующих узлов не откатываются — перед большими правками figma_call checkpoint. Для циклов, условий и многих правок разом. Код дольше 60 секунд останавливается с ошибкой.",
        "inputSchema": {"type": "object", "properties": {
-          "code": {"type": "string", "description": "Тело async-функции, например: const nodes = $.find(/^Card/); for (const n of nodes) n.cornerRadius = 16; return nodes.length;"},
+          "code": {"type": "string", "description": "Тело async-функции.",
+                   "examples": [
+                     "const cards = $.find(/^Card/); for (const card of cards) card.cornerRadius = 16; return cards.length;",
+                     "const frame = await $.node(\"1:2\"); return frame.findAll(n => n.type === \"TEXT\").map(n => ({ id: n.id, text: n.characters }));",
+                     "const fill = await $.paint({ color: \"#FFFFFF\", var: \"Colors::surface\" }); let changed = 0; for (const n of (await $.node(\"1:2\")).findAll(n => \"fills\" in n && n.name.startsWith(\"Bg\"))) { n.fills = [fill]; changed++; } return changed;"]},
           "depth": {"type": "number", "description": "Глубина разворота результата (по умолчанию 6)."},
           "session": session},
         "required": ["code"]}},
@@ -69,7 +73,16 @@ fn tool_list() -> Value {
       {"name": "figma_build",
        "description": "Нарисовать экран или блок в Figma одним вызовом: дерево узлов в короткой записи, похожей на CSS. Узел: name, width/height (число|\"fill\"|\"hug\"), layout (row|column), gap, padding, align, fill, radius, text, size, weight, color, children; компоненты файла — component, variant, text; цвета и числа — переменные \"Набор::имя\". Всё создаётся одним заданием (при ошибке ничего не остаётся), в ответе — картинка и карта узлов с id. Полный синтаксис — в скилле cappy-bridge (ресурс cappy://skill), раздел figma_build.",
        "inputSchema": {"type": "object", "properties": {
-          "tree": {"type": "object", "description": "Корневой узел с children."},
+          "tree": {"type": "object", "description": "Корневой узел с children.",
+                   "examples": [
+                     {"name": "Sign in", "width": 390, "height": 844, "layout": "column", "padding": [64, 24], "gap": 24, "fill": "#F6F4EF", "children": [
+                       {"text": "Welcome back", "size": 28, "weight": 700, "color": "#1C1B19"},
+                       {"component": "Button", "variant": {"Kind": "Primary"}, "text": "Sign in", "width": "fill"}]},
+                     {"name": "Card", "layout": "row", "gap": 12, "padding": 16, "radius": "Radius::md", "fill": "Colors::surface", "crossAlign": "center", "children": [
+                       {"type": "ellipse", "width": 40, "height": 40, "fill": "#E8804A"},
+                       {"layout": "column", "gap": 4, "width": "fill", "children": [
+                         {"text": "Title", "style": "Text/Body Bold"},
+                         {"text": "Subtitle", "size": 13, "color": "#7D6A55"}]}]}]},
           "parent": {"type": "string", "description": "Куда вставить: id:12:34 существующего узла. Без него — на текущую страницу справа от остального."},
           "show": {"type": "boolean", "description": "Вернуть картинку результата (по умолчанию да)."},
           "session": session},
