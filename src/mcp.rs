@@ -242,7 +242,7 @@ fn run_tool(name: &str, arguments: &Value) -> Result<Vec<Block>, String> {
         "figma_call" => {
             let operation = arguments.get("op").and_then(Value::as_str).ok_or("нужен op")?;
             if !["hello", "selection", "find", "tree", "spec", "checkpoint", "select"].contains(&operation) {
-                return Err(format!("figma_call не делает «{operation}»: читать и менять узлы — figma_execute, картинка — figma_export, токены — figma_tokens").into());
+                return Err(format!("figma_call не делает «{operation}»: читать и менять узлы — figma_execute, картинка — figma_export, токены — figma_tokens"));
             }
             let operation_arguments = arguments.get("args").cloned().filter(|value| !value.is_null()).unwrap_or(json!({}));
             text(call(operation, operation_arguments)?, operation == "spec")
