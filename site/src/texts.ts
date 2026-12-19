@@ -113,7 +113,7 @@ const russian = {
   footerProduct: "Продукт",
   footerResources: "Ресурсы",
   footerLinks: { features: "Возможности", compare: "Сверка", install: "Установка", releases: "Что нового", documentation: "Документация", releasesRaw: "Releases", issues: "Issues", license: "Лицензия MIT" },
-  disclaimer: "Независимый проект, не связан с Figma, Inc. и Anthropic",
+  disclaimer: "Независимый проект, не связан с Figma, Inc., Anthropic и другими упомянутыми компаниями. Названия и логотипы принадлежат их владельцам",
 };
 
 const english: typeof russian = {
@@ -205,7 +205,7 @@ const english: typeof russian = {
   footerProduct: "Product",
   footerResources: "Resources",
   footerLinks: { features: "Features", compare: "Compare", install: "Install", releases: "What's new", documentation: "Docs", releasesRaw: "Releases", issues: "Issues", license: "MIT license" },
-  disclaimer: "An independent project, not affiliated with Figma, Inc. or Anthropic",
+  disclaimer: "An independent project, not affiliated with Figma, Inc., Anthropic or other companies mentioned. Names and logos belong to their owners",
 };
 
 export const text = language === "en" ? english : russian;
