@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { siGithub } from "simple-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Capybara, Icon, capybaraVariantUrl, isStatic } from "./shared";
+import { Capybara, Icon, isStatic } from "./shared";
 import { language, switchLanguage, text, type Language } from "../texts";
 
 /** Флаги рисуем сами: эмодзи-флаги Windows не показывает. */
@@ -182,15 +182,10 @@ function Dots() {
   );
 }
 
-/** Тёмная тема: вместо светлой картинки — стикер капибары с тёплым свечением. */
-function NightCapybara({ className }: { className: string }) {
-  return (
-    <div className={`absolute hidden aspect-[0.95] dark:block ${className}`}>
-      <span className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,#E8804A40,transparent_70%)]" />
-      <img src={capybaraVariantUrl("laptop")} alt="" className="relative h-full w-full" />
-    </div>
-  );
-}
+const sceneUrl = `${import.meta.env.BASE_URL}scene.jpg`;
+const nightSceneUrl = `${import.meta.env.BASE_URL}scene-night.jpg`;
+// Ночная картинка — сплошная, без светлых краёв: края растворяем в фоне страницы.
+const nightFade = "radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%)";
 
 function Window({ title, light, children, figmaId, className = "flex h-[300px] w-full max-w-[380px] lg:w-[380px] lg:shrink-0" }: { title: string; light?: boolean; children: ReactNode; figmaId?: string; className?: string }) {
   return (
@@ -378,9 +373,12 @@ export default function Hero() {
           >
             <div
               className="absolute inset-0 bg-contain bg-center bg-no-repeat dark:hidden"
-              style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)` }}
+              style={{ backgroundImage: `url(${sceneUrl})` }}
             />
-            <NightCapybara className="left-1/2 top-[22%] h-[58%] -translate-x-1/2" />
+            <div
+              className="absolute inset-0 hidden bg-contain bg-center bg-no-repeat dark:block"
+              style={{ backgroundImage: `url(${nightSceneUrl})`, maskImage: nightFade, WebkitMaskImage: nightFade }}
+            />
             <div className="absolute left-[3.65%] top-[18.9%] h-[52.9%] w-[31.4%]">
               <CodeWindow className="flex h-full w-full" />
             </div>
@@ -393,10 +391,9 @@ export default function Hero() {
           </div>
           {/* Телефон: капибара на мостике, окна кода и макета веером поверх низа картинки. */}
           <div className="relative mx-auto h-[500px] w-full max-w-[340px] overflow-x-clip lg:hidden">
-            <NightCapybara className="left-1/2 top-5 h-[300px] -translate-x-1/2" />
             <div
-              className="h-[400px] w-full bg-no-repeat dark:invisible"
-              style={{ backgroundImage: `url(${import.meta.env.BASE_URL}scene.jpg)`, backgroundSize: "auto 600px", backgroundPosition: "50% 45%", maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)", WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)" }}
+              className="h-[400px] w-full bg-no-repeat dark:!bg-[image:var(--night-scene)]"
+              style={{ ["--night-scene" as string]: `url(${nightSceneUrl})`, backgroundImage: `url(${sceneUrl})`, backgroundSize: "auto 600px", backgroundPosition: "50% 45%", maskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)", WebkitMaskImage: "radial-gradient(ellipse 50% 50% at 50% 50%, #000 72%, transparent 100%)" }}
             />
             <div className="absolute left-0 top-[290px] w-[340px] origin-top-left -rotate-3 scale-[0.62]">
               <CodeWindow className="flex h-[300px] w-full" />
