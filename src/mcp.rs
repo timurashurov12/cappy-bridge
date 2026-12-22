@@ -1,5 +1,6 @@
-//! MCP-сервер для Claude Code: JSON-RPC по stdio. Если мост на 8788 не отвечает,
-//! поднимает его в этом же процессе — он живёт, пока открыта сессия Claude Code.
+//! MCP-сервер для Claude Code: JSON-RPC по stdio. Сразу при запуске и дальше раз в несколько секунд
+//! проверяет мост на 8788 и, если его нет, поднимает в этом же процессе: мост есть, пока открыта
+//! хотя бы одна сессия.
 
 use serde_json::{json, Value};
 use std::io::{BufRead, Write};
@@ -11,6 +12,7 @@ use crate::tools::{self, Block};
 use crate::util::pretty;
 
 const MAX_TEXT_CHARACTERS: usize = 100_000; // длинные ответы (tree, find) обрезаем, чтобы не забить контекст
+const BRIDGE_CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(5);
 
 fn log(message: &str) {
     eprintln!("[cappy-bridge] {message}");
@@ -35,6 +37,27 @@ fn ensure_bridge() -> Result<(), String> {
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
     Err("не удалось запустить мост: порт 8788 занят чем-то другим?".into())
+}
+
+/// Следить за мостом в фоне: плагин Figma подключается, не дожидаясь первого вызова инструмента,
+/// а если сессия с мостом закрылась, его подхватывает другая открытая сессия.
+fn keep_bridge_alive() {
+    std::thread::spawn(|| {
+        let mut failure_logged = false;
+        loop {
+            if !bridge_up() {
+                match server::start("127.0.0.1", 8788) {
+                    Ok(()) => log("мост запущен в этом процессе"),
+                    Err(e) if !failure_logged => {
+                        log(&format!("мост пока не запустить: {e}"));
+                        failure_logged = true;
+                    }
+                    Err(_) => {}
+                }
+            }
+            std::thread::sleep(BRIDGE_CHECK_INTERVAL);
+        }
+    });
 }
 
 fn tool_list() -> Value {
@@ -272,6 +295,7 @@ fn content(blocks: Vec<Block>) -> Value {
 }
 
 pub fn run() {
+    keep_bridge_alive();
     let stdout = Arc::new(Mutex::new(std::io::stdout()));
     let write = {
         let stdout = stdout.clone();

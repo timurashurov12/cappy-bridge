@@ -12,10 +12,23 @@ import json
 import os
 import subprocess
 import sys
+import time
+import urllib.request
 
 BINARY = os.environ.get("CAPPY", os.path.join(os.path.dirname(__file__), "..", "target", "release", "cappy"))
 TOOLS = {"figma_status", "figma_call", "figma_execute", "figma_export", "figma_build", "figma_code",
          "figma_components", "figma_tokens", "figma_assets", "figma_compare"}
+
+
+def bridge_answers(seconds):
+    deadline = time.time() + seconds
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:8788/ping", timeout=2) as response:
+                return bool(json.load(response).get("ok"))
+        except (OSError, ValueError):
+            time.sleep(0.2)
+    return False
 
 
 class Mcp:
@@ -80,6 +93,8 @@ def main():
           bool(tools.get("figma_build", {}).get("inputSchema", {}).get("properties", {}).get("tree", {}).get("examples")))
     check("примеры в схеме figma_execute",
           bool(tools.get("figma_execute", {}).get("inputSchema", {}).get("properties", {}).get("code", {}).get("examples")))
+
+    check("мост запущен без вызова инструментов", bridge_answers(5))
 
     if not session:
         print("\nФайл не указан — проверки в Figma пропущены.")

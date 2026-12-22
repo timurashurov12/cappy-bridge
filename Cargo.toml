@@ -1,6 +1,6 @@
 [package]
 name = "cappy-bridge"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "Мост Claude Code к открытому файлу Figma: MCP-сервер, сервер моста и консоль в одном файле"
 license = "MIT"
