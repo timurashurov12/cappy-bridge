@@ -39,8 +39,14 @@
     token: 'Нужен ключ. В Claude Code: /cappy-bridge:key — ключ окажется в буфере обмена. Вставьте сюда и нажмите «Подключить». Это один раз на компьютер.',
     down: 'Мост не запущен. Он работает, пока открыта сессия Claude Code с плагином cappy-bridge. Плагин переподключится сам.',
   };
-  const hint = (k) => { $('hint').textContent = k ? HINTS[k] : '';
-    if (k && document.body.classList.contains('mini')) setMini(false); };
+  // Свёрнутое окно разворачиваем сами, только когда нужен ключ, и один раз: «мост не запущен»
+  // повторяется каждые 2 секунды, и окно нельзя было бы свернуть. Выбор пользователя не перезаписываем.
+  let shownHint = null;
+  const hint = (kind) => {
+    $('hint').textContent = kind ? HINTS[kind] : '';
+    if (kind === 'token' && shownHint !== 'token' && document.body.classList.contains('mini')) setMini(false, false);
+    shownHint = kind;
+  };
   const base = () => $('url').value.trim().replace(/\/+$/, '');
   const hdr = () => ({ 'x-token': $('token').value.trim(), 'content-type': 'application/json' });
 
